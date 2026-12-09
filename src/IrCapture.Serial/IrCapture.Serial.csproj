@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>IrCapture.Serial</RootNamespace>
+    <AssemblyName>IrCapture.Serial</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Floating version so the first restore picks the current release; pin it once everything builds. -->
+    <PackageReference Include="System.IO.Ports" Version="*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IrCapture.Core\IrCapture.Core.csproj" />
+  </ItemGroup>
+</Project>

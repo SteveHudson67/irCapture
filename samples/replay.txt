@@ -1,0 +1,39 @@
+# Sample replay for trying IrCapture without hardware.
+# The codes below are ILLUSTRATIVE, not real codes for any particular remote.
+# A blank line is a pause between button presses; lines starting with # are ignored.
+#
+# Console:  dotnet run --project src/IrCapture.Console -- --replay samples/replay.txt --protocol NEC
+#           (with --protocol the replay is captured straight away; leave it off to watch discovery
+#            tally NEC and Onkyo on all nine presses, then run it again with --protocol NEC)
+# WinForms: set Capture mode and the protocol (NEC), then click "Replay file...".
+# Expected result: three buttons to name, e.g. "Volume Up", "Volume Down", "Mute".
+
+# --- Volume Up x3 ---
+[08:53:41][D][remote.nec:068]: Received NEC: address=0xD26C, command=0x1EE1
+[08:53:41][D][remote.onkyo:070]: Received Onkyo: address=0xD26C, command=0x1EE1
+
+[08:53:42][D][remote.nec:068]: Received NEC: address=0xD26C, command=0x1EE1
+[08:53:42][D][remote.onkyo:070]: Received Onkyo: address=0xD26C, command=0x1EE1
+
+[08:53:43][D][remote.nec:068]: Received NEC: address=0xD26C, command=0x1EE1
+[08:53:43][D][remote.onkyo:070]: Received Onkyo: address=0xD26C, command=0x1EE1
+
+# --- Volume Down x3 ---
+[08:53:46][D][remote.nec:068]: Received NEC: address=0xD26C, command=0x1FE0
+[08:53:46][D][remote.onkyo:070]: Received Onkyo: address=0xD26C, command=0x1FE0
+
+[08:53:47][D][remote.nec:068]: Received NEC: address=0xD26C, command=0x1FE0
+[08:53:47][D][remote.onkyo:070]: Received Onkyo: address=0xD26C, command=0x1FE0
+
+[08:53:48][D][remote.nec:068]: Received NEC: address=0xD26C, command=0x1FE0
+[08:53:48][D][remote.onkyo:070]: Received Onkyo: address=0xD26C, command=0x1FE0
+
+# --- Mute x3 ---
+[08:53:51][D][remote.nec:068]: Received NEC: address=0xD26C, command=0x0AF5
+[08:53:51][D][remote.onkyo:070]: Received Onkyo: address=0xD26C, command=0x0AF5
+
+[08:53:52][D][remote.nec:068]: Received NEC: address=0xD26C, command=0x0AF5
+[08:53:52][D][remote.onkyo:070]: Received Onkyo: address=0xD26C, command=0x0AF5
+
+[08:53:53][D][remote.nec:068]: Received NEC: address=0xD26C, command=0x0AF5
+[08:53:53][D][remote.onkyo:070]: Received Onkyo: address=0xD26C, command=0x0AF5

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IrCapture.Core/IrCapture.Core.csproj" />
+    <Project Path="src/IrCapture.Serial/IrCapture.Serial.csproj" />
+    <Project Path="src/IrCapture.Console/IrCapture.Console.csproj" />
+    <Project Path="src/IrCapture.WinForms/IrCapture.WinForms.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IrCapture.Core.Tests/IrCapture.Core.Tests.csproj" />
+  </Folder>
+</Solution>

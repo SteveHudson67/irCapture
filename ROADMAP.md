@@ -1,0 +1,48 @@
+# Roadmap
+
+Status key: **done** = written (see the build note in README), **next** = the agreed next step, **later** = planned, **idea** = not committed.
+
+## v1
+
+| Item | Status |
+|---|---|
+| Core library: parser, press grouper, capture state machine, JSON project storage, YAML export, settings | done (builds; unit tests pass) |
+| Minimal ESPHome capture firmware (`firmware/capture.yaml`) | done (used on the ESP32-C6 with the Adafruit 5990) |
+| Serial input source (`System.IO.Ports`) | done (works on real hardware) |
+| WinForms front end, including the settings dialog | done (captured two real remotes) |
+| Console front end (`--port`, `--project`, `--protocol`, `--replay`, `--device-id`, interactive keys) | done (not yet tried on hardware) |
+| Replay input and `samples/replay.txt` for trying the app without hardware | done |
+| Optional per-remote device ID (`device_id:` on every exported button) | done (core, console and WinForms; not yet compiled or run) |
+| Ignore `command_repeats` when comparing presses | done |
+| First real captures: Onkyo RC-709M (17 buttons) and Sceptre TV remote (34 buttons) | done |
+| Tests for the console's argument parsing and the serial source | later (the console parser is internal; needs a small test hook) |
+| Add real captured log lines from the two remotes as test cases | later |
+| Build the ESPHome device config (emitter on D1) from the captured YAML, flash it, and test the buttons from Home Assistant | next |
+
+## After v1
+
+1. **Raw capture.** Store raw pulse timings for protocols ESPHome cannot decode and export them as
+   `remote_transmitter.transmit_raw`. The parser currently ignores `Received Raw` lines.
+2. **Avalonia front end** for Linux and macOS (and Windows). Same core, new UI project.
+3. **Home Assistant input source.** Receive presses as Home Assistant events over its WebSocket API
+   (no MQTT), so the capture board can sit anywhere on the network. Needs per-protocol `on_<protocol>`
+   triggers in the firmware, since ESPHome's `dump: all` only logs.
+4. **Verify every protocol's transmit parameters against the ESPHome docs.** `ProtocolMap` assumes
+   `transmit_<protocol>` with the same parameter names as the log; Pioneer's `rc_code_X` mapping is a guess.
+5. **Send and test.** A button that transmits the captured code through a second ESPHome device (or the
+   same board) to confirm it works before you paste it.
+
+## Ideas
+
+- Check whether two sub-devices may each have a button with the same name (for example "Volume Up"); if not, add an optional name prefix to the export.
+- Offer to generate the matching `esphome: devices:` block from the project's device ID and remote name.
+- Optionally add a `repeat:` setting to the export (Sony devices often need a code sent more than once).
+
+- Import and export Flipper `.ir` files and the irdb CSV format, so existing code sets can be reused.
+- Optionally allow two names for one code (v1 treats a repeated code as a rename).
+- Choose the YAML output as list entries, a full `button:` block, or `remote_transmitter` scripts.
+- Auto-select the protocol when exactly one decodes on every discovery press.
+- Packaging: single-file release builds, a CI workflow, a license.
+- A manual test checklist for the front ends (connect, discovery, capture, rename, delete, settings, reopen).
+- A "Test send" button that fires the selected code through a transmitter board.
+- Remember window size and position in the settings.

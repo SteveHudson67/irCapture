@@ -1,0 +1,10 @@
+<Project>
+  <!-- Shared settings. To target another .NET version, change TargetFramework here (WinForms overrides it with a -windows suffix). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

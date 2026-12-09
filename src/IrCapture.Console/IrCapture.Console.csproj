@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Not "IrCapture.Console": a namespace with that name would hide System.Console inside this project. -->
+    <RootNamespace>IrCapture.ConsoleApp</RootNamespace>
+    <AssemblyName>ircapture</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IrCapture.Core\IrCapture.Core.csproj" />
+    <ProjectReference Include="..\IrCapture.Serial\IrCapture.Serial.csproj" />
+  </ItemGroup>
+</Project>

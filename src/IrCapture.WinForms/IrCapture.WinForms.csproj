@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Keep the version in step with Directory.Build.props, adding the -windows suffix. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>IrCapture.WinForms</RootNamespace>
+    <AssemblyName>IrCaptureWin</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IrCapture.Core\IrCapture.Core.csproj" />
+    <ProjectReference Include="..\IrCapture.Serial\IrCapture.Serial.csproj" />
+  </ItemGroup>
+</Project>

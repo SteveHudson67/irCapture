@@ -1,0 +1,31 @@
+# Minimal ESPHome config for capturing IR codes with IrCapture.
+# No Wi-Fi or Home Assistant needed: the app reads the log over USB serial.
+#
+# Breadboard wiring (Adafruit IR transceiver, product 5990):
+#   red   (power)        -> 3V3   (NOT 5V: the receiver output follows the supply voltage)
+#   black (ground)       -> GND
+#   green (receiver out) -> D0 (GPIO0)
+#   white (LED data in)  -> D1 (GPIO1)  (unused while capturing)
+
+esphome:
+  name: ir-capture
+
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+  # The XIAO ESP32-C6 logs over its built-in USB port.
+  # If the app shows nothing, check this setting against the ESPHome logger docs.
+  hardware_uart: USB_SERIAL_JTAG
+  level: DEBUG
+
+remote_receiver:
+  pin:
+    number: GPIO0
+    inverted: true
+    mode:
+      input: true
+      pullup: true
+  dump: all
