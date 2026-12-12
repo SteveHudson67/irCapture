@@ -96,9 +96,33 @@ public static class ProjectEdits
     }
 
     /// <summary>
-    /// Adds a button that was typed in rather than captured. The name must be new. A code that already exists under
-    /// another name is allowed, with a warning in the message.
+    /// Says why a typed-in button cannot be added, or null when it can. The name must be new, and no other button may
+    /// already send the same code (names become Home Assistant entity ids, and two buttons for one code only confuse).
     /// </summary>
+    public static string? CheckManual(RemoteProject project, string? name, DecodedFrame frame)
+    {
+        var clean = NameRules.Clean(name);
+        if (clean is null)
+        {
+            return "Please enter a name.";
+        }
+
+        var existing = project.FindByName(clean);
+        if (existing is not null)
+        {
+            return $"There is already a button named \"{existing.Name}\".";
+        }
+
+        var sameCode = project.FindByCode(frame);
+        if (sameCode is not null)
+        {
+            return $"\"{sameCode.Name}\" already uses this code.";
+        }
+
+        return null;
+    }
+
+    /// <summary>Adds a button that was typed in rather than captured. Refused (see <see cref="CheckManual"/>) if the name or the code is already used.</summary>
     public static EditResult AddManual(
         RemoteProject project,
         string? name,
@@ -107,31 +131,20 @@ public static class ProjectEdits
         bool disabledByDefault = false,
         string? category = null)
     {
-        var clean = NameRules.Clean(name);
-        if (clean is null)
+        var problem = CheckManual(project, name, frame);
+        if (problem is not null)
         {
-            return new EditResult(false, "Please enter a name.");
+            return new EditResult(false, problem);
         }
 
-        var existing = project.FindByName(clean);
-        if (existing is not null)
-        {
-            return new EditResult(false, $"There is already a button named \"{existing.Name}\".");
-        }
-
-        var sameCode = project.FindByCode(frame);
-
-        var button = ButtonCode.FromFrame(clean, frame);
+        var button = ButtonCode.FromFrame(NameRules.Clean(name)!, frame);
         button.Manual = true;
         button.DisabledByDefault = disabledByDefault;
         button.Category = EntityCategories.Normalize(category);
         button.Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
         project.Buttons.Add(button);
         project.SortButtons();
-
-        return sameCode is null
-            ? new EditResult(true)
-            : new EditResult(true, $"\"{clean}\" has the same code as \"{sameCode.Name}\".");
+        return new EditResult(true);
     }
 
     public static void SetRepeat(RemoteProject project, int times, int waitMs)

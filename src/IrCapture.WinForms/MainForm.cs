@@ -39,6 +39,7 @@ internal sealed class MainForm : Form
     private readonly Button _openProjectButton = new() { Text = "Open / new project…", AutoSize = true };
     private readonly TextBox _deviceIdBox = new() { Width = 150 };
     private readonly ToolTip _tips = new();
+    private bool _disableNewCaptures;   // remembered between captures so a run of buttons to ignore is one tick
     private readonly RadioButton _discoveryRadio = new() { Text = "Discovery", AutoSize = true };
     private readonly RadioButton _captureRadio = new() { Text = "Capture", AutoSize = true };
     private readonly ComboBox _protocolCombo = new() { DropDownStyle = ComboBoxStyle.DropDown, Width = 120 };
@@ -458,11 +459,11 @@ internal sealed class MainForm : Form
 
     private void ChooseProject()
     {
-        using var dialog = new SaveFileDialog
+        // An Open dialog (button says "Open") that also accepts a new name: OpenProject starts an empty remote for it.
+        using var dialog = new OpenFileDialog
         {
             Title = "Open or create a remote project",
             Filter = "Remote project (*.json)|*.json",
-            OverwritePrompt = false,
             CheckFileExists = false,
             AddExtension = true,
             DefaultExt = "json",
@@ -827,16 +828,17 @@ internal sealed class MainForm : Form
             _grid.Rows.Clear();
             foreach (var button in session.GetButtons())
             {
-                var code = string.Join("   ", button.Parameters.Select(p => p.Key + " " + p.Value));
+                var code = CodeDescriber.Describe(button);
                 var index = _grid.Rows.Add(
                     button.Name,
                     button.DisabledByDefault,
                     CategoryDisplay(button.Category),
                     button.Protocol,
-                    code,
+                    code.Text,
                     button.Notes ?? string.Empty,
                     button.Manual ? "Manual" : "Captured");
                 _grid.Rows[index].Tag = button.Name;
+                _grid.Rows[index].Cells["Code"].ToolTipText = code.Tooltip;
                 if (selected.Contains(button.Name))
                 {
                     _grid.Rows[index].Selected = true;
@@ -870,14 +872,26 @@ internal sealed class MainForm : Form
     private void ConfigureGrid()
     {
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Name", Width = 210 });
-        _grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Disabled", HeaderText = "Disabled by default", Width = 120 });
+        _grid.Columns.Add(new DataGridViewCheckBoxColumn
+        {
+            Name = "Disabled",
+            HeaderText = "Disabled by default",
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.ColumnHeader,   // wide enough for the title at any DPI
+        });
 
         var category = new DataGridViewComboBoxColumn { Name = "Category", HeaderText = "Category", Width = 100, FlatStyle = FlatStyle.Flat };
         category.Items.AddRange("", "Config", "Diagnostic");
         _grid.Columns.Add(category);
 
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Protocol", HeaderText = "Protocol", Width = 70, ReadOnly = true });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Code", HeaderText = "Code", Width = 250, ReadOnly = true });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "Code",
+            HeaderText = "Code",
+            Width = 250,
+            ReadOnly = true,
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells,       // decoded text varies in length
+        });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "Notes",
@@ -970,7 +984,7 @@ internal sealed class MainForm : Form
             return;
         }
 
-        using var dialog = new AddButtonDialog();
+        using var dialog = new AddButtonDialog(session.GetButtons(), session.CheckManual);
         if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Frame is null)
         {
             return;
@@ -1021,6 +1035,15 @@ internal sealed class MainForm : Form
         _log.ScrollToCaret();
     }
 
+    /// <summary>The decoded numbers first, then ESPHome's raw values in brackets.</summary>
+    private static string DescribeForPrompt(DecodedFrame frame)
+    {
+        var description = CodeDescriber.Describe(frame);
+        return description.IsDecoded
+            ? description.Text + Environment.NewLine + "(" + frame.Protocol + "   " + description.Raw + ")"
+            : frame.Protocol + "   " + description.Raw;
+    }
+
     private static string FormatFrame(DecodedFrame frame) =>
         frame.Protocol + "   " + string.Join("   ", frame.Parameters.Select(p => p.Key + " " + p.Value));
 
@@ -1064,21 +1087,33 @@ internal sealed class MainForm : Form
         _namePromptOpen = true;
         try
         {
+            // A code that is already stored keeps its own flag; a new one starts from the last choice made.
+            var existing = args.SuggestedName is null
+                ? null
+                : session.GetButtons().FirstOrDefault(b => string.Equals(b.Name, args.SuggestedName, StringComparison.OrdinalIgnoreCase));
+            var initialDisabled = existing?.DisabledByDefault ?? _disableNewCaptures;
+
             while (session.State == CaptureState.AwaitingName)
             {
-                using var dialog = new NamePromptDialog(FormatFrame(args.Frame), args.SuggestedName, session.RequiredPresses);
+                using var dialog = new NamePromptDialog(DescribeForPrompt(args.Frame), args.SuggestedName, session.RequiredPresses, initialDisabled);
                 if (dialog.ShowDialog(this) != DialogResult.OK)
                 {
                     session.Cancel();
                     return;
                 }
 
-                if (session.SubmitName(dialog.ButtonName))
+                if (session.SubmitName(dialog.ButtonName, dialog.DisabledByDefault))
                 {
+                    if (existing is null)
+                    {
+                        _disableNewCaptures = dialog.DisabledByDefault;
+                    }
+
                     return;
                 }
 
-                // The name was refused or saving failed; the log says why. Ask again.
+                // The name was refused or saving failed; the log says why. Ask again, keeping the tick as it was.
+                initialDisabled = dialog.DisabledByDefault;
             }
         }
         finally

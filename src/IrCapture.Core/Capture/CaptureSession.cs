@@ -218,7 +218,11 @@ public sealed class CaptureSession
     /// exists under another name is renamed. Returns false if nothing was captured, the name is blank,
     /// or saving failed (the capture is kept so you can retry).
     /// </summary>
-    public bool SubmitName(string? name)
+    /// <param name="name">The button's name.</param>
+    /// <param name="disabledByDefault">
+    /// When set, the button gets this flag. When null, a redone or renamed button keeps its old flag and a new one is not disabled.
+    /// </param>
+    public bool SubmitName(string? name, bool? disabledByDefault = null)
     {
         return LockedResult(() =>
         {
@@ -262,6 +266,11 @@ public sealed class CaptureSession
                 replacement.DisabledByDefault = previous.DisabledByDefault;
                 replacement.Category = previous.Category;
                 replacement.Notes = previous.Notes;
+            }
+
+            if (disabledByDefault.HasValue)
+            {
+                replacement.DisabledByDefault = disabledByDefault.Value;
             }
 
             _project.Buttons.Add(replacement);
@@ -356,7 +365,17 @@ public sealed class CaptureSession
         });
     }
 
-    /// <summary>Adds a button typed in by hand, such as a hidden code. <paramref name="message"/> explains a refusal or warns.</summary>
+    /// <summary>Says why a button typed in by hand cannot be added (name or code already used), or null when it can.</summary>
+    public string? CheckManual(string? name, DecodedFrame frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        lock (_gate)
+        {
+            return ProjectEdits.CheckManual(_project, name, frame);
+        }
+    }
+
+    /// <summary>Adds a button typed in by hand, such as a hidden code. <paramref name="message"/> explains a refusal.</summary>
     public bool AddManual(
         string? name,
         DecodedFrame frame,

@@ -192,6 +192,54 @@ public class CaptureSessionTests
     }
 
     [Fact]
+    public void A_new_capture_can_be_flagged_disabled_by_default()
+    {
+        var h = new Harness();
+
+        h.PressThrice(VolUp);
+        Assert.True(h.Session.SubmitName("Volume Up", disabledByDefault: true));
+        h.PressThrice(VolDown);
+        Assert.True(h.Session.SubmitName("Volume Down"));
+
+        var buttons = h.Session.GetButtons();
+        Assert.True(buttons.Single(b => b.Name == "Volume Up").DisabledByDefault);
+        Assert.False(buttons.Single(b => b.Name == "Volume Down").DisabledByDefault);
+    }
+
+    [Fact]
+    public void Redoing_a_capture_keeps_the_flag_unless_a_new_one_is_given()
+    {
+        var h = new Harness();
+        h.PressThrice(VolUp);
+        Assert.True(h.Session.SubmitName("Volume Up", true));
+
+        h.PressThrice(VolUp);
+        Assert.True(h.Session.SubmitName("Volume Up"));
+        Assert.True(h.Session.GetButtons().Single().DisabledByDefault);
+
+        h.PressThrice(VolUp);
+        Assert.True(h.Session.SubmitName("Volume Up", false));
+        Assert.False(h.Session.GetButtons().Single().DisabledByDefault);
+    }
+
+    [Fact]
+    public void CheckManual_sees_captured_buttons()
+    {
+        var h = new Harness();
+        h.Learn(VolUp, "Volume Up");
+
+        var sameCode = new IrCapture.Core.Parsing.DecodedFrame("NEC", new[]
+        {
+            new KeyValuePair<string, string>("address", "0xD26C"),
+            new KeyValuePair<string, string>("command", "0x1EE1"),
+        });
+
+        Assert.Contains("Volume Up", h.Session.CheckManual("Another name", sameCode));
+        Assert.False(h.Session.AddManual("Another name", sameCode, null, false, null, out var message));
+        Assert.Contains("already uses this code", message);
+    }
+
+    [Fact]
     public void A_blank_name_is_rejected_and_the_capture_is_kept()
     {
         var h = new Harness();

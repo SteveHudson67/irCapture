@@ -14,6 +14,8 @@ internal sealed class AddButtonDialog : Form
     private readonly NumericUpDown _sonyAddress = new() { Minimum = 0, Maximum = 31, Value = 1, Width = 70 };
     private readonly ComboBox _sonyBits = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 70 };
     private readonly NumericUpDown _sonyExtended = new() { Minimum = 0, Maximum = 255, Width = 70, Enabled = false };
+    private readonly Label _sonyExtendedCaption = new() { Text = "Extended (20-bit only):", AutoSize = true, Visible = false };
+    private readonly Label _sonyHint = new() { Size = new Size(500, 40) };
 
     private readonly Panel _necPanel = new();
     private readonly NumericUpDown _necDevice = new() { Minimum = 0, Maximum = 255, Width = 70 };
@@ -25,12 +27,21 @@ internal sealed class AddButtonDialog : Form
     private readonly TextBox _otherParameters = new() { Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical, Width = 370, Height = 60 };
 
     private readonly Label _preview = new() { AutoSize = false, Font = new Font("Consolas", 9.5f, FontStyle.Bold) };
+    private readonly Label _previewDetail = new() { AutoSize = false, Font = new Font("Consolas", 8.5f) };
+    private readonly ManualDefaultsResult _defaults;
+    private readonly Func<string?, DecodedFrame, string?> _check;
     private readonly TextBox _notes = new();
     private readonly CheckBox _disabled = new() { Text = "Disabled by default (hidden until enabled in Home Assistant)", AutoSize = true };
     private readonly ComboBox _category = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
 
-    public AddButtonDialog()
+    /// <param name="existingButtons">The remote's current buttons. Their address (or NEC device) becomes the starting value.</param>
+    /// <param name="check">Says why a button with this name and code cannot be added (or null). Asked while typing and on Add.</param>
+    public AddButtonDialog(IReadOnlyList<ButtonCode> existingButtons, Func<string?, DecodedFrame, string?> check)
     {
+        ArgumentNullException.ThrowIfNull(existingButtons);
+        _check = check ?? throw new ArgumentNullException(nameof(check));
+        _defaults = ManualDefaults.From(existingButtons);
+
         Text = "Add a button by hand";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -61,8 +72,9 @@ internal sealed class AddButtonDialog : Form
         BuildNecPanel();
         BuildOtherPanel();
 
-        Place(Caption("ESPHome code:"), 12, 232);
-        Place(_preview, 110, 232, 410, 36);
+        Place(Caption("Code:"), 12, 232);
+        Place(_preview, 110, 232, 410, 20);
+        Place(_previewDetail, 110, 254, 410, 20);
         Place(Caption("Notes:"), 12, 282);
         Place(_notes, 110, 279, 410);
         Place(_disabled, 110, 316);
@@ -83,8 +95,11 @@ internal sealed class AddButtonDialog : Form
         AcceptButton = ok;
         CancelButton = cancel;
 
+        ApplyDefaults();
+
         _kind.SelectedIndexChanged += (_, _) => KindChanged();
         _sonyBits.SelectedIndexChanged += (_, _) => BitsChanged();
+        _name.TextChanged += (_, _) => UpdatePreview();
         foreach (var numeric in new[] { _sonyCommand, _sonyAddress, _sonyExtended, _necDevice, _necSubdevice, _necFunction })
         {
             numeric.ValueChanged += (_, _) => UpdatePreview();
@@ -93,6 +108,7 @@ internal sealed class AddButtonDialog : Form
         _otherProtocol.TextChanged += (_, _) => UpdatePreview();
         _otherParameters.TextChanged += (_, _) => UpdatePreview();
 
+        BitsChanged();
         KindChanged();
         Shown += (_, _) => _name.Focus();
     }
@@ -142,13 +158,9 @@ internal sealed class AddButtonDialog : Form
         PlaceIn(_sonyPanel, _sonyAddress, 300, 3);
         PlaceIn(_sonyPanel, Caption("Bits:"), 0, 40);
         PlaceIn(_sonyPanel, _sonyBits, 130, 37);
-        PlaceIn(_sonyPanel, Caption("Extended (20-bit only):"), 240, 40);
+        PlaceIn(_sonyPanel, _sonyExtendedCaption, 240, 40);
         PlaceIn(_sonyPanel, _sonyExtended, 400, 37);
-        PlaceIn(_sonyPanel, new Label
-        {
-            Text = "A TV usually uses address 1. Hidden codes are command numbers, often found by stepping through them.",
-            Size = new Size(500, 40),
-        }, 0, 76);
+        PlaceIn(_sonyPanel, _sonyHint, 0, 76);
         Controls.Add(_sonyPanel);
     }
 
@@ -196,11 +208,40 @@ internal sealed class AddButtonDialog : Form
         UpdatePreview();
     }
 
+    /// <summary>Starts the dialog from what the remote's own buttons use, so a remote at address 3 does not start at 1.</summary>
+    private void ApplyDefaults()
+    {
+        if (_defaults.SonyAddress is int address && _defaults.SonyBits is int bits)
+        {
+            _sonyBits.SelectedItem = bits.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            _sonyAddress.Maximum = bits == 15 ? 255 : 31;
+            _sonyAddress.Value = Math.Min(address, (int)_sonyAddress.Maximum);
+            _sonyHint.Text = $"Address {address} is what this remote's other buttons use. Hidden codes are command numbers, often found by stepping through them.";
+        }
+        else
+        {
+            _sonyHint.Text = "A TV usually uses address 1. Hidden codes are command numbers, often found by stepping through them.";
+        }
+
+        if (_defaults.NecDevice is int device && _defaults.NecSubdevice is int subdevice)
+        {
+            _necDevice.Value = device;
+            _necSubdevice.Value = subdevice;
+        }
+
+        if (string.Equals(_defaults.Protocol, "NEC", StringComparison.Ordinal))
+        {
+            _kind.SelectedIndex = 1;
+        }
+    }
+
     private void BitsChanged()
     {
         var bits = int.Parse(_sonyBits.SelectedItem?.ToString() ?? "12", System.Globalization.CultureInfo.InvariantCulture);
         _sonyAddress.Maximum = bits == 15 ? 255 : 31;
         _sonyExtended.Enabled = bits == 20;
+        _sonyExtendedCaption.Visible = bits == 20;
+        _sonyExtended.Visible = bits == 20;
         UpdatePreview();
     }
 
@@ -263,13 +304,21 @@ internal sealed class AddButtonDialog : Form
     {
         if (TryBuildFrame(out var frame, out var error) && frame is not null)
         {
+            var description = CodeDescriber.Describe(frame);
             _preview.ForeColor = SystemColors.ControlText;
-            _preview.Text = frame.Protocol + "   " + string.Join("   ", frame.Parameters.Select(p => p.Key + " " + p.Value));
+            _preview.Text = description.IsDecoded ? description.Text : frame.Protocol + "   " + description.Text;
+
+            // Line two is ESPHome's raw data, or the reason the button cannot be added (a code already in use).
+            // A blank name is not an error while typing, so a stand-in name is used for that check.
+            var problem = _check(string.IsNullOrWhiteSpace(_name.Text) ? "(new button)" : _name.Text, frame);
+            _previewDetail.ForeColor = problem is null ? SystemColors.GrayText : Color.Firebrick;
+            _previewDetail.Text = problem ?? (description.IsDecoded ? frame.Protocol + "   " + description.Raw : string.Empty);
         }
         else
         {
             _preview.ForeColor = Color.Firebrick;
             _preview.Text = error ?? string.Empty;
+            _previewDetail.Text = string.Empty;
         }
     }
 
@@ -285,6 +334,13 @@ internal sealed class AddButtonDialog : Form
         if (!TryBuildFrame(out var frame, out var error) || frame is null)
         {
             MessageBox.Show(this, error ?? "The code is not valid.", "Add a button", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var problem = _check(_name.Text, frame);
+        if (problem is not null)
+        {
+            MessageBox.Show(this, problem, "Add a button", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 

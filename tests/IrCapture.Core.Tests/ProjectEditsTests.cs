@@ -138,11 +138,27 @@ public class ProjectEditsTests
         Assert.Contains("already", sameName.Message);
 
         var sameCode = ProjectEdits.AddManual(project, "Zoom", frame);
-        Assert.True(sameCode.Ok);
-        Assert.Contains("same code", sameCode.Message);
-        Assert.Equal(2, project.Buttons.Count);
+        Assert.False(sameCode.Ok);
+        Assert.Contains("Aspect Ratio", sameCode.Message);
+        Assert.Contains("already uses this code", sameCode.Message);
+        Assert.Single(project.Buttons);
 
         Assert.False(ProjectEdits.AddManual(project, "  ", frame).Ok);
+    }
+
+    [Fact]
+    public void CheckManual_reports_the_problem_without_changing_the_project()
+    {
+        var project = new RemoteProject();
+        var frame = ManualCodes.Sony(69, 1);
+        Assert.Null(ProjectEdits.CheckManual(project, "YPbPr", frame));
+        Assert.True(ProjectEdits.AddManual(project, "YPbPr", frame).Ok);
+
+        Assert.Contains("already uses this code", ProjectEdits.CheckManual(project, "source_ypbpr", frame));
+        Assert.Contains("already a button named", ProjectEdits.CheckManual(project, "ypbpr", ManualCodes.Sony(70, 1)));
+        Assert.Equal("Please enter a name.", ProjectEdits.CheckManual(project, "  ", ManualCodes.Sony(70, 1)));
+        Assert.Null(ProjectEdits.CheckManual(project, "Another", ManualCodes.Sony(70, 1)));
+        Assert.Single(project.Buttons);
     }
 
     // ---- repeat ----
