@@ -106,6 +106,37 @@ esphome:
       name: "Onkyo RC-709M"
 ```
 
+## Editing buttons
+
+The button table in the WinForms window is editable:
+
+- **Name** is the text printed on the remote ("Vol +", "Mute"). Home Assistant uses it as the entity name, so settle names
+  before flashing; renaming an ESPHome entity later creates a new entity.
+- **Disabled by default** writes `disabled_by_default: true`, so Home Assistant lists the button under "+N disabled
+  entities" until you enable it. (Home Assistant applies this only when an entity is first created. Existing entities
+  stay enabled until you disable them in Settings > Entities.)
+- **Category** (Config or Diagnostic) writes `entity_category:`, which moves the button to the device page's
+  Configuration or Diagnostic section.
+- **Notes** is free text for you ("cycles Vivid, Standard, Mild").
+- Select several rows for **Disable selected**, **Enable selected** or **Delete selected**.
+- **Add by hand...** adds a code nobody can capture, such as a hidden Sony command (give the command number and address;
+  the program works out ESPHome's `data` value), an NEC code from irdb numbers, or any protocol with its parameters.
+- **Send each code N time(s), waiting M ms** is one setting per remote. With N above 1, every button gets a
+  `repeat:` block. Sony TVs usually need several sends (for example 4 x 28 ms); an NEC receiver usually needs one.
+
+## Batch edits from the command line
+
+The console app can edit a project without any hardware, which is handy for changes to many buttons at once:
+
+```
+ircapture --project Sceptre_TV.json --repeat 4x28
+ircapture --project Sceptre_TV.json --disable "num_*" --category "num_*=config"
+ircapture --project Sceptre_TV.json --add-sony "Aspect Ratio=98" --add-sony "Source HDMI 2=73"
+ircapture --project Sceptre_TV.json --rename "volume_up=Vol +" --list
+```
+
+Patterns use `*` and `?` and ignore case. Each edit rewrites the JSON and the YAML next to it.
+
 ## Output
 
 The YAML contains list entries only, so it pastes under an existing `button:` key:
@@ -127,4 +158,4 @@ Wi-Fi credentials.
 
 ## License
 
-Not chosen yet.
+This project is licensed under the [GNU General Public License v3.0](LICENSE).

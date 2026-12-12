@@ -17,6 +17,7 @@ public static class ProjectStore
     public static string Serialize(RemoteProject project)
     {
         ArgumentNullException.ThrowIfNull(project);
+        project.Version = RemoteProject.CurrentVersion;
         return JsonSerializer.Serialize(project, Options) + "\n";
     }
 
@@ -31,6 +32,7 @@ public static class ProjectStore
                 $"This project file is version {project.Version}, but this program only understands up to version {RemoteProject.CurrentVersion}.");
         }
 
+        project.Normalize();
         return project;
     }
 

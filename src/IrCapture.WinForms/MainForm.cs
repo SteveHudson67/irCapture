@@ -71,18 +71,30 @@ internal sealed class MainForm : Form
     private readonly Label _stateLabel = new() { Dock = DockStyle.Fill, AutoSize = false, MinimumSize = new Size(0, 24) };
     private readonly Label _discoveryLabel = new() { Dock = DockStyle.Fill, AutoSize = false, MinimumSize = new Size(0, 44) };
 
+    // Repeat (per remote)
+    private readonly NumericUpDown _repeatTimes = new() { Minimum = 1, Maximum = RemoteProject.MaxRepeatTimes, Width = 60 };
+    private readonly NumericUpDown _repeatWait = new() { Minimum = 0, Maximum = RemoteProject.MaxRepeatWaitMs, Width = 75 };
+
     // Buttons and log
-    private readonly ListView _buttonsList = new()
+    private readonly DataGridView _grid = new()
     {
-        View = View.Details,
-        FullRowSelect = true,
-        GridLines = true,
-        HideSelection = false,
-        MultiSelect = false,
+        AllowUserToAddRows = false,
+        AllowUserToDeleteRows = false,
+        AllowUserToResizeRows = false,
+        AllowUserToOrderColumns = false,
+        RowHeadersVisible = false,
+        SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+        MultiSelect = true,
+        BackgroundColor = SystemColors.Window,
+        BorderStyle = BorderStyle.FixedSingle,
     };
 
+    private readonly Button _addManualButton = new() { Text = "Add by hand…", AutoSize = true };
+    private readonly Button _disableSelectedButton = new() { Text = "Disable selected", AutoSize = true };
+    private readonly Button _enableSelectedButton = new() { Text = "Enable selected", AutoSize = true };
     private readonly Button _deleteButton = new() { Text = "Delete selected", AutoSize = true };
     private readonly Button _copyYamlButton = new() { Text = "Copy YAML", AutoSize = true };
+    private bool _updatingGrid;
 
     private readonly RichTextBox _log = new()
     {
@@ -108,7 +120,7 @@ internal sealed class MainForm : Form
     private void BuildUi()
     {
         Text = "IrCapture";
-        ClientSize = new Size(940, 760);
+        ClientSize = new Size(1040, 860);
         MinimumSize = new Size(780, 620);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -123,15 +135,18 @@ internal sealed class MainForm : Form
             _deviceIdBox,
             "Optional. Adds \"device_id:\" to every exported button so ESPHome and Home Assistant group them as a sub-device. Letters, digits and underscores; declare the same id under esphome: devices:.");
 
-        _buttonsList.Columns.Add("Name", 230);
-        _buttonsList.Columns.Add("Protocol", 90);
-        _buttonsList.Columns.Add("Code", 420);
+        _repeatTimes.Margin = new Padding(3, 4, 3, 3);
+        _repeatWait.Margin = new Padding(3, 4, 3, 3);
+        _tips.SetToolTip(
+            _repeatTimes,
+            "How many times each code is sent. 1 = once, with no repeat block in the YAML. Sony TVs usually need several. Applies to every button of this remote.");
+        ConfigureGrid();
 
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 6,
+            RowCount = 7,
             Padding = new Padding(8),
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -139,15 +154,17 @@ internal sealed class MainForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 65));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 35));
 
         root.Controls.Add(BuildConnectionRow(), 0, 0);
         root.Controls.Add(BuildProjectRow(), 0, 1);
-        root.Controls.Add(BuildModeRow(), 0, 2);
-        root.Controls.Add(BuildLastPressGroup(), 0, 3);
-        root.Controls.Add(BuildButtonsGroup(), 0, 4);
-        root.Controls.Add(BuildLogGroup(), 0, 5);
+        root.Controls.Add(BuildRepeatRow(), 0, 2);
+        root.Controls.Add(BuildModeRow(), 0, 3);
+        root.Controls.Add(BuildLastPressGroup(), 0, 4);
+        root.Controls.Add(BuildButtonsGroup(), 0, 5);
+        root.Controls.Add(BuildLogGroup(), 0, 6);
 
         var menu = BuildMenu();
         Controls.Add(root);
@@ -193,6 +210,17 @@ internal sealed class MainForm : Form
         return row;
     }
 
+    private Control BuildRepeatRow()
+    {
+        var row = NewRow();
+        row.Controls.Add(NewLabel("Send each code"));
+        row.Controls.Add(_repeatTimes);
+        row.Controls.Add(NewLabel("time(s), waiting"));
+        row.Controls.Add(_repeatWait);
+        row.Controls.Add(NewLabel("ms between sends   (1 = once; applies to every button of this remote)"));
+        return row;
+    }
+
     private Control BuildModeRow()
     {
         var row = NewRow();
@@ -231,16 +259,19 @@ internal sealed class MainForm : Form
 
     private Control BuildButtonsGroup()
     {
-        var group = new GroupBox { Text = "Captured buttons (sorted by name)", Dock = DockStyle.Fill };
+        var group = new GroupBox { Text = "Buttons (sorted by name; edit names, flags and notes in the table)", Dock = DockStyle.Fill };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        _buttonsList.Dock = DockStyle.Fill;
-        table.Controls.Add(_buttonsList, 0, 0);
+        _grid.Dock = DockStyle.Fill;
+        table.Controls.Add(_grid, 0, 0);
 
         var row = NewRow();
+        row.Controls.Add(_addManualButton);
+        row.Controls.Add(_disableSelectedButton);
+        row.Controls.Add(_enableSelectedButton);
         row.Controls.Add(_deleteButton);
         row.Controls.Add(_copyYamlButton);
         table.Controls.Add(row, 0, 1);
@@ -327,13 +358,30 @@ internal sealed class MainForm : Form
         };
 
         _cancelButton.Click += (_, _) => _session?.Cancel();
+        _addManualButton.Click += (_, _) => AddManual();
+        _disableSelectedButton.Click += (_, _) => SetSelectedDisabled(true);
+        _enableSelectedButton.Click += (_, _) => SetSelectedDisabled(false);
         _deleteButton.Click += (_, _) => DeleteSelected();
         _copyYamlButton.Click += (_, _) => CopyYaml();
-        _buttonsList.KeyDown += (_, e) =>
+
+        _repeatTimes.ValueChanged += (_, _) => ApplyRepeat();
+        _repeatWait.ValueChanged += (_, _) => ApplyRepeat();
+
+        _grid.CurrentCellDirtyStateChanged += (_, _) =>
         {
-            if (e.KeyCode == Keys.Delete)
+            if (_grid.IsCurrentCellDirty && _grid.CurrentCell is DataGridViewCheckBoxCell or DataGridViewComboBoxCell)
+            {
+                _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        };
+        _grid.CellValueChanged += OnGridCellValueChanged;
+        _grid.DataError += (_, e) => e.ThrowException = false;
+        _grid.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Delete && !_grid.IsCurrentCellInEditMode)
             {
                 DeleteSelected();
+                e.Handled = true;
             }
         };
 
@@ -734,6 +782,16 @@ internal sealed class MainForm : Form
                 _deviceIdBox.Text = session.DeviceId ?? string.Empty;
             }
 
+            if (!_repeatTimes.ContainsFocus)
+            {
+                _repeatTimes.Value = Math.Clamp(session.RepeatTimes, (int)_repeatTimes.Minimum, (int)_repeatTimes.Maximum);
+            }
+
+            if (!_repeatWait.ContainsFocus)
+            {
+                _repeatWait.Value = Math.Clamp(session.RepeatWaitMs, (int)_repeatWait.Minimum, (int)_repeatWait.Maximum);
+            }
+
             _stateLabel.Text = session.Mode == SessionMode.Discovery
                 ? "Discovery: press a few different buttons to see which protocols decode on every press."
                 : session.State switch
@@ -759,19 +817,168 @@ internal sealed class MainForm : Form
             return;
         }
 
-        _buttonsList.BeginUpdate();
+        var selected = new HashSet<string>(SelectedNames(), StringComparer.OrdinalIgnoreCase);
+        var firstRow = _grid.FirstDisplayedScrollingRowIndex;
+
+        _updatingGrid = true;
+        _grid.SuspendLayout();
         try
         {
-            _buttonsList.Items.Clear();
+            _grid.Rows.Clear();
             foreach (var button in session.GetButtons())
             {
                 var code = string.Join("   ", button.Parameters.Select(p => p.Key + " " + p.Value));
-                _buttonsList.Items.Add(new ListViewItem(new[] { button.Name, button.Protocol, code }));
+                var index = _grid.Rows.Add(
+                    button.Name,
+                    button.DisabledByDefault,
+                    CategoryDisplay(button.Category),
+                    button.Protocol,
+                    code,
+                    button.Notes ?? string.Empty,
+                    button.Manual ? "Manual" : "Captured");
+                _grid.Rows[index].Tag = button.Name;
+                if (selected.Contains(button.Name))
+                {
+                    _grid.Rows[index].Selected = true;
+                }
+            }
+
+            if (selected.Count == 0)
+            {
+                _grid.ClearSelection();
+            }
+
+            if (firstRow >= 0 && firstRow < _grid.RowCount)
+            {
+                try
+                {
+                    _grid.FirstDisplayedScrollingRowIndex = firstRow;
+                }
+                catch (InvalidOperationException)
+                {
+                    // The row is not scrollable into view; keep the default position.
+                }
             }
         }
         finally
         {
-            _buttonsList.EndUpdate();
+            _grid.ResumeLayout();
+            _updatingGrid = false;
+        }
+    }
+
+    private void ConfigureGrid()
+    {
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Name", Width = 210 });
+        _grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Disabled", HeaderText = "Disabled by default", Width = 120 });
+
+        var category = new DataGridViewComboBoxColumn { Name = "Category", HeaderText = "Category", Width = 100, FlatStyle = FlatStyle.Flat };
+        category.Items.AddRange("", "Config", "Diagnostic");
+        _grid.Columns.Add(category);
+
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Protocol", HeaderText = "Protocol", Width = 70, ReadOnly = true });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Code", HeaderText = "Code", Width = 250, ReadOnly = true });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "Notes",
+            HeaderText = "Notes",
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+            MinimumWidth = 120,
+        });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Source", HeaderText = "Source", Width = 70, ReadOnly = true });
+    }
+
+    private static string CategoryDisplay(string? category) => category switch
+    {
+        EntityCategories.Config => "Config",
+        EntityCategories.Diagnostic => "Diagnostic",
+        _ => string.Empty,
+    };
+
+    private List<string> SelectedNames() =>
+        _grid.SelectedRows
+            .Cast<DataGridViewRow>()
+            .OrderBy(r => r.Index)
+            .Select(r => r.Tag as string)
+            .Where(n => n is not null)
+            .Select(n => n!)
+            .ToList();
+
+    private void OnGridCellValueChanged(object? sender, DataGridViewCellEventArgs e)
+    {
+        var session = _session;
+        if (_updatingGrid || session is null || e.RowIndex < 0 || e.ColumnIndex < 0)
+        {
+            return;
+        }
+
+        var row = _grid.Rows[e.RowIndex];
+        if (row.Tag is not string name)
+        {
+            return;
+        }
+
+        var value = row.Cells[e.ColumnIndex].Value;
+        switch (_grid.Columns[e.ColumnIndex].Name)
+        {
+            case "Disabled":
+                session.SetDisabledByDefault(new[] { name }, value is true);
+                break;
+
+            case "Category":
+                session.SetCategory(new[] { name }, EntityCategories.Normalize(value as string));
+                break;
+
+            case "Notes":
+                session.SetNotes(name, value as string);
+                break;
+
+            case "Name":
+                if (!session.Rename(name, value as string))
+                {
+                    UiPost(RefreshButtons);   // put the old name back
+                }
+
+                break;
+        }
+    }
+
+    private void SetSelectedDisabled(bool value)
+    {
+        var names = SelectedNames();
+        if (names.Count > 0)
+        {
+            _session?.SetDisabledByDefault(names, value);
+        }
+    }
+
+    private void ApplyRepeat()
+    {
+        if (_updatingUi)
+        {
+            return;
+        }
+
+        _session?.SetRepeat((int)_repeatTimes.Value, (int)_repeatWait.Value);
+    }
+
+    private void AddManual()
+    {
+        var session = _session;
+        if (session is null)
+        {
+            return;
+        }
+
+        using var dialog = new AddButtonDialog();
+        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Frame is null)
+        {
+            return;
+        }
+
+        if (!session.AddManual(dialog.ButtonName, dialog.Frame, dialog.Notes, dialog.DisabledByDefault, dialog.Category, out var message))
+        {
+            MessageBox.Show(this, message ?? "The button could not be added.", "IrCapture", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 
@@ -882,16 +1089,17 @@ internal sealed class MainForm : Form
 
     private void DeleteSelected()
     {
-        if (_buttonsList.SelectedItems.Count == 0)
+        var names = SelectedNames();
+        if (names.Count == 0)
         {
             return;
         }
 
-        var name = _buttonsList.SelectedItems[0].Text;
-        var answer = MessageBox.Show(this, $"Delete \"{name}\"?", "IrCapture", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        var text = names.Count == 1 ? $"Delete \"{names[0]}\"?" : $"Delete {names.Count} buttons?";
+        var answer = MessageBox.Show(this, text, "IrCapture", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (answer == DialogResult.Yes)
         {
-            _session?.Delete(name);
+            _session?.DeleteMany(names);
         }
     }
 

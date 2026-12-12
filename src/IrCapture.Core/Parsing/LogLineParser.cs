@@ -25,6 +25,9 @@ public static partial class LogLineParser
     [GeneratedRegex(@"(?<key>[A-Za-z_][A-Za-z0-9_]*)=(?<val>'[^']*'|[^\s,]+)")]
     private static partial Regex Parameter();
 
+    /// <summary>True for parameters that describe how long a button was held, not which button it is.</summary>
+    public static bool IsIgnoredParameter(string name) => IgnoredParameters.Contains(name);
+
     /// <returns>True when the line holds a decoded frame; false for anything else (noise, raw, other log lines).</returns>
     public static bool TryParse(string? line, out DecodedFrame? frame)
     {

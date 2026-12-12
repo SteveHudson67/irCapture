@@ -177,4 +177,53 @@ public class StorageAndSettingsTests : IDisposable
         Assert.Equal("onkyo", ProjectStore.Deserialize(json).DeviceId);
         Assert.DoesNotContain("deviceId", ProjectStore.Serialize(without));
     }
+
+    [Fact]
+    public void A_version_1_project_loads_with_defaults_and_is_saved_as_version_2()
+    {
+        var v1 = "{ \"version\": 1, \"name\": \"Old\", \"protocol\": \"NEC\", \"buttons\": [ " +
+                 "{ \"name\": \"Power\", \"protocol\": \"NEC\", \"parameters\": " +
+                 "{ \"address\": \"0x6CD2\", \"command\": \"0x34CB\", \"command_repeats\": \"1\" } } ] }";
+
+        var project = ProjectStore.Deserialize(v1);
+
+        Assert.Equal(1, project.RepeatTimes);
+        Assert.Equal(25, project.RepeatWaitMs);
+        var button = Assert.Single(project.Buttons);
+        Assert.False(button.DisabledByDefault);
+        Assert.False(button.Manual);
+        Assert.Null(button.Category);
+        Assert.False(button.Parameters.ContainsKey("command_repeats"));
+
+        Assert.Contains("\"version\": 2", ProjectStore.Serialize(project));
+    }
+
+    [Fact]
+    public void Flags_repeat_settings_and_notes_round_trip_and_false_flags_are_left_out()
+    {
+        var project = SampleProject();
+        project.RepeatTimes = 4;
+        project.RepeatWaitMs = 28;
+        project.Buttons[0].DisabledByDefault = true;
+        project.Buttons[0].Category = "config";
+        project.Buttons[0].Notes = "cycles modes";
+        project.Buttons[0].Manual = true;
+
+        var json = ProjectStore.Serialize(project);
+        Assert.Contains("\"disabledByDefault\": true", json);
+        Assert.Contains("\"manual\": true", json);
+
+        var loaded = ProjectStore.Deserialize(json);
+        Assert.Equal((4, 28), (loaded.RepeatTimes, loaded.RepeatWaitMs));
+        var button = Assert.Single(loaded.Buttons);
+        Assert.True(button.DisabledByDefault);
+        Assert.True(button.Manual);
+        Assert.Equal("config", button.Category);
+        Assert.Equal("cycles modes", button.Notes);
+
+        var plain = ProjectStore.Serialize(SampleProject());
+        Assert.DoesNotContain("disabledByDefault", plain);
+        Assert.DoesNotContain("manual", plain);
+        Assert.DoesNotContain("notes", plain);
+    }
 }

@@ -350,4 +350,84 @@ public class CaptureSessionTests
         Assert.Null(h.Session.DeviceId);
         Assert.Equal(2, h.Writer.WriteCount);
     }
+
+    [Fact]
+    public void Disabled_by_default_is_saved_and_survives_capturing_the_button_again()
+    {
+        var h = new Harness();
+        h.Learn(VolUp, "Volume Up");
+
+        Assert.Equal(1, h.Session.SetDisabledByDefault(new[] { "volume up" }, true));
+        Assert.True(h.Session.GetButtons()[0].DisabledByDefault);
+        Assert.Equal(0, h.Session.SetDisabledByDefault(new[] { "Volume Up" }, true));
+        Assert.Equal(2, h.ButtonsChanged);   // one for naming the button, one for the flag
+
+        h.PressThrice(VolUp);
+        Assert.True(h.Session.SubmitName("Vol +"));
+
+        var button = Assert.Single(h.Session.GetButtons());
+        Assert.Equal("Vol +", button.Name);
+        Assert.True(button.DisabledByDefault);
+    }
+
+    [Fact]
+    public void Buttons_can_be_renamed_categorised_and_given_notes_from_the_list()
+    {
+        var h = new Harness();
+        h.Learn(VolUp, "Volume Up");
+        h.Learn(VolDown, "Volume Down");
+
+        Assert.True(h.Session.Rename("Volume Down", "Vol -"));
+        Assert.False(h.Session.Rename("Vol -", "volume up"));
+        Assert.Contains(h.Notices, n => n.Message.Contains("already"));
+
+        Assert.Equal(2, h.Session.SetCategory(new[] { "Vol -", "Volume Up" }, "Config"));
+        Assert.Equal(0, h.Session.SetCategory(new[] { "Vol -" }, "bogus"));
+        Assert.True(h.Session.SetNotes("Vol -", "quiet"));
+
+        var buttons = h.Session.GetButtons();
+        Assert.Equal(new[] { "Vol -", "Volume Up" }, buttons.Select(b => b.Name).ToArray());
+        Assert.All(buttons, b => Assert.Equal("config", b.Category));
+        Assert.Equal("quiet", buttons[0].Notes);
+    }
+
+    [Fact]
+    public void A_hidden_code_can_be_added_by_hand_and_then_deleted()
+    {
+        var h = new Harness();
+        var frame = ManualCodes.Sony(98, 1);
+
+        Assert.True(h.Session.AddManual("Aspect Ratio", frame, "cycles modes", true, "config", out var message));
+        Assert.Null(message);
+
+        var button = Assert.Single(h.Session.GetButtons());
+        Assert.True(button.Manual);
+        Assert.True(button.DisabledByDefault);
+        Assert.Equal("config", button.Category);
+        Assert.Equal("cycles modes", button.Notes);
+
+        Assert.False(h.Session.AddManual("aspect ratio", frame, null, false, null, out var refusal));
+        Assert.Contains("already", refusal);
+
+        Assert.Equal(1, h.Session.DeleteMany(new[] { "ASPECT RATIO", "no such button" }));
+        Assert.Empty(h.Session.GetButtons());
+    }
+
+    [Fact]
+    public void The_repeat_setting_is_clamped_and_saved_only_when_it_changes()
+    {
+        var h = new Harness();
+
+        h.Session.SetRepeat(4, 28);
+        Assert.Equal(4, h.Session.RepeatTimes);
+        Assert.Equal(28, h.Session.RepeatWaitMs);
+        Assert.Equal(1, h.Writer.WriteCount);
+
+        h.Session.SetRepeat(4, 28);
+        Assert.Equal(1, h.Writer.WriteCount);
+
+        h.Session.SetRepeat(99, 5000);
+        Assert.Equal(20, h.Session.RepeatTimes);
+        Assert.Equal(1000, h.Session.RepeatWaitMs);
+    }
 }

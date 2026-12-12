@@ -38,6 +38,11 @@ internal static class Program
 
         var settings = new SettingsStore(options.SettingsPath).Load();
 
+        if (options.HasBatchWork)
+        {
+            return BatchRunner.Run(options, settings);
+        }
+
         var jsonPath = Path.GetFullPath(options.ProjectPath ?? "remote.json");
         var yamlPath = Path.ChangeExtension(jsonPath, ".yaml");
 

@@ -34,6 +34,7 @@ public static class YamlExporter
         var keyPad = new string(' ', baseIndent + 2);                     // aligned under "platform"
         var actionDashPad = new string(' ', baseIndent + 2 + step);       // "- remote_transmitter...."
         var parameterPad = new string(' ', baseIndent + 2 + step + 2 + step);
+        var repeatPad = new string(' ', baseIndent + 2 + step + 2 + step + step);
 
         var deviceId = DeviceIdRules.Clean(project.DeviceId);
         var sb = new StringBuilder();
@@ -62,12 +63,30 @@ public static class YamlExporter
                 sb.Append(keyPad).Append("device_id: ").Append(deviceId).Append('\n');
             }
 
+            if (button.DisabledByDefault)
+            {
+                sb.Append(keyPad).Append("disabled_by_default: true\n");
+            }
+
+            var category = EntityCategories.Normalize(button.Category);
+            if (category is not null)
+            {
+                sb.Append(keyPad).Append("entity_category: ").Append(category).Append('\n');
+            }
+
             sb.Append(keyPad).Append("on_press:\n");
             sb.Append(actionDashPad).Append("- ").Append(ProtocolMap.ActionName(button.Protocol)).Append(":\n");
 
             foreach (var (name, value) in OrderedParameters(button))
             {
                 sb.Append(parameterPad).Append(name).Append(": ").Append(value).Append('\n');
+            }
+
+            if (project.RepeatTimes > 1)
+            {
+                sb.Append(parameterPad).Append("repeat:\n");
+                sb.Append(repeatPad).Append("times: ").Append(project.RepeatTimes).Append('\n');
+                sb.Append(repeatPad).Append("wait_time: ").Append(Math.Max(0, project.RepeatWaitMs)).Append("ms\n");
             }
         }
 

@@ -17,7 +17,16 @@ Status key: **done** = written (see the build note in README), **next** = the ag
 | First real captures: Onkyo RC-709M (17 buttons) and Sceptre TV remote (34 buttons) | done |
 | Tests for the console's argument parsing and the serial source | later (the console parser is internal; needs a small test hook) |
 | Add real captured log lines from the two remotes as test cases | later |
-| Build the ESPHome device config (emitter on D1) from the captured YAML, flash it, and test the buttons from Home Assistant | next |
+| Build the ESPHome device config (emitter on D1) from the captured YAML, flash it, and test the buttons from Home Assistant | done |
+| Per-button "disabled by default", category and notes; editable button table; delete selected | done (not yet compiled or run) |
+| Add a button by hand (Sony command, NEC irdb numbers, or any protocol) for hidden codes | done (not yet compiled or run) |
+| One repeat setting per remote on the main window (`repeat:` block in the YAML) | done (not yet compiled or run) |
+| Console batch edits: `--repeat`, `--disable`, `--enable`, `--category`, `--rename`, `--delete`, `--add-sony`, `--list`, `--export` | done (not yet compiled or run) |
+| Project files move to version 2 (version 1 files still load) | done |
+| Re-scan the remotes for the missing buttons; flag, label and add hidden codes; export; flash once | next (user) |
+| Scan the remaining Sony commands for the missing HDMI 1 code, then build the HDMI macro | next (user) |
+| LR Remotes dashboard: add a Sceptre page and rebuild the pages with text labels | later |
+| Linux front end (Avalonia) sharing the same core editing operations | later |
 
 ## After v1
 

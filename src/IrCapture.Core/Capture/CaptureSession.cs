@@ -86,6 +86,10 @@ public sealed class CaptureSession
 
     public string? DeviceId { get { lock (_gate) { return _project.DeviceId; } } }
 
+    public int RepeatTimes { get { lock (_gate) { return _project.RepeatTimes; } } }
+
+    public int RepeatWaitMs { get { lock (_gate) { return _project.RepeatWaitMs; } } }
+
     public IReadOnlyList<ButtonCode> GetButtons()
     {
         lock (_gate)
@@ -251,7 +255,16 @@ public sealed class CaptureSession
                 }
             }
 
-            _project.Buttons.Add(ButtonCode.FromFrame(clean, frame));
+            var replacement = ButtonCode.FromFrame(clean, frame);
+            var previous = byName ?? byCode;
+            if (previous is not null)
+            {
+                replacement.DisabledByDefault = previous.DisabledByDefault;
+                replacement.Category = previous.Category;
+                replacement.Notes = previous.Notes;
+            }
+
+            _project.Buttons.Add(replacement);
             _project.SortButtons();
 
             if (!TryPersist())
@@ -268,6 +281,145 @@ public sealed class CaptureSession
 
             Changed();
             return true;
+        });
+    }
+
+    // ---- Editing the button list (all save the project files and raise ButtonsChanged) ------------
+
+    /// <summary>Sets or clears "disabled by default" on the named buttons. Returns how many changed.</summary>
+    public int SetDisabledByDefault(IEnumerable<string> names, bool value)
+    {
+        var wanted = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+        return LockedResult(() =>
+        {
+            var (_, changed) = ProjectEdits.SetDisabledByDefault(_project, wanted.Contains, value);
+            if (changed > 0)
+            {
+                AfterEdit();
+            }
+
+            return changed;
+        });
+    }
+
+    /// <summary>Sets the entity category ("config", "diagnostic" or blank for none) on the named buttons.</summary>
+    public int SetCategory(IEnumerable<string> names, string? category)
+    {
+        var wanted = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+        return LockedResult(() =>
+        {
+            if (!EntityCategories.TryParse(category, out var parsed))
+            {
+                Say(NoticeLevel.Warning, $"\"{category}\" is not a category. Use config, diagnostic or none.");
+                return 0;
+            }
+
+            var (_, changed) = ProjectEdits.SetCategory(_project, wanted.Contains, parsed);
+            if (changed > 0)
+            {
+                AfterEdit();
+            }
+
+            return changed;
+        });
+    }
+
+    public bool Rename(string oldName, string? newName)
+    {
+        return LockedResult(() =>
+        {
+            var result = ProjectEdits.Rename(_project, oldName, newName);
+            if (!result.Ok)
+            {
+                Say(NoticeLevel.Warning, result.Message ?? "Could not rename the button.");
+                return false;
+            }
+
+            AfterEdit();
+            return true;
+        });
+    }
+
+    public bool SetNotes(string name, string? notes)
+    {
+        return LockedResult(() =>
+        {
+            var result = ProjectEdits.SetNotes(_project, name, notes);
+            if (!result.Ok)
+            {
+                Say(NoticeLevel.Warning, result.Message ?? "Could not save the notes.");
+                return false;
+            }
+
+            AfterEdit();
+            return true;
+        });
+    }
+
+    /// <summary>Adds a button typed in by hand, such as a hidden code. <paramref name="message"/> explains a refusal or warns.</summary>
+    public bool AddManual(
+        string? name,
+        DecodedFrame frame,
+        string? notes,
+        bool disabledByDefault,
+        string? category,
+        out string? message)
+    {
+        string? text = null;
+        var ok = LockedResult(() =>
+        {
+            var result = ProjectEdits.AddManual(_project, name, frame, notes, disabledByDefault, category);
+            text = result.Message;
+            if (!result.Ok)
+            {
+                Say(NoticeLevel.Warning, result.Message ?? "Could not add the button.");
+                return false;
+            }
+
+            if (result.Message is not null)
+            {
+                Say(NoticeLevel.Warning, result.Message);
+            }
+
+            AfterEdit();
+            return true;
+        });
+
+        message = text;
+        return ok;
+    }
+
+    /// <summary>Deletes the named buttons. Returns how many were removed.</summary>
+    public int DeleteMany(IEnumerable<string> names)
+    {
+        var wanted = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+        return LockedResult(() =>
+        {
+            var removed = ProjectEdits.Delete(_project, wanted.Contains);
+            if (removed > 0)
+            {
+                AfterEdit();
+            }
+
+            return removed;
+        });
+    }
+
+    /// <summary>Sets how often every code is sent (1 = once, no repeat block) and the pause between sends.</summary>
+    public void SetRepeat(int times, int waitMs)
+    {
+        Locked(() =>
+        {
+            var beforeTimes = _project.RepeatTimes;
+            var beforeWait = _project.RepeatWaitMs;
+            ProjectEdits.SetRepeat(_project, times, waitMs);
+            if (_project.RepeatTimes == beforeTimes && _project.RepeatWaitMs == beforeWait)
+            {
+                return;
+            }
+
+            TryPersist();
+            Changed();
         });
     }
 
@@ -448,6 +600,13 @@ public sealed class CaptureSession
     }
 
     private void Changed() => _pending.Add(() => StateChanged?.Invoke());
+
+    private void AfterEdit()
+    {
+        TryPersist();
+        _pending.Add(() => ButtonsChanged?.Invoke());
+        Changed();
+    }
 
     private bool TryPersist()
     {

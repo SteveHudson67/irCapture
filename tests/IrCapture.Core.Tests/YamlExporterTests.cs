@@ -127,4 +127,63 @@ public class YamlExporterTests
 
         Assert.DoesNotContain("device_id", YamlExporter.Export(project));
     }
+
+    [Fact]
+    public void Writes_disabled_by_default_and_category_between_the_name_and_on_press()
+    {
+        var button = Button("Aspect Ratio", "Sony", ("data", "0x00000470"), ("nbits", "12"));
+        button.DisabledByDefault = true;
+        button.Category = "config";
+
+        var yaml = YamlExporter.Export(Project(button), new YamlExportOptions { BaseIndent = 0, IncludeComments = false });
+
+        var expected = string.Join("\n", new[]
+        {
+            "- platform: template",
+            "  name: \"Aspect Ratio\"",
+            "  disabled_by_default: true",
+            "  entity_category: config",
+            "  on_press:",
+            "    - remote_transmitter.transmit_sony:",
+            "        data: 0x00000470",
+            "        nbits: 12",
+        }) + "\n";
+
+        Assert.Equal(expected, yaml);
+    }
+
+    [Fact]
+    public void Leaves_the_flag_lines_out_for_ordinary_buttons()
+    {
+        var yaml = YamlExporter.Export(Project(Button("Mute", "NEC", ("address", "0x1"), ("command", "0x2"))));
+
+        Assert.DoesNotContain("disabled_by_default", yaml);
+        Assert.DoesNotContain("entity_category", yaml);
+        Assert.DoesNotContain("repeat", yaml);
+    }
+
+    [Fact]
+    public void Writes_a_repeat_block_after_the_parameters_when_the_remote_repeats_its_codes()
+    {
+        var project = Project(Button("Power", "Sony", ("data", "0x00000A90"), ("nbits", "12")));
+        project.RepeatTimes = 4;
+        project.RepeatWaitMs = 28;
+
+        var yaml = YamlExporter.Export(project, new YamlExportOptions { BaseIndent = 0, IncludeComments = false });
+
+        var expected = string.Join("\n", new[]
+        {
+            "- platform: template",
+            "  name: \"Power\"",
+            "  on_press:",
+            "    - remote_transmitter.transmit_sony:",
+            "        data: 0x00000A90",
+            "        nbits: 12",
+            "        repeat:",
+            "          times: 4",
+            "          wait_time: 28ms",
+        }) + "\n";
+
+        Assert.Equal(expected, yaml);
+    }
 }
