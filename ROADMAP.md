@@ -26,13 +26,14 @@ Status key: **done** = written (see the build note in README), **next** = the ag
 | Re-scan the remotes for the missing buttons; flag, label and add hidden codes; export; flash once | next (user) |
 | Scan the remaining Sony commands for the missing HDMI 1 code, then build the HDMI macro | next (user) |
 | LR Remotes dashboard: add a Sceptre page and rebuild the pages with text labels | later |
-| Linux front end (Avalonia) sharing the same core editing operations | later |
+| Shared view-model layer (`IrCapture.ViewModels`): table rows, dialogs, commands; unit tested without any UI toolkit | done (builds; tests pass) |
+| Avalonia front end (`IrCapture.AvaloniaUI`) for Linux, Windows and macOS | done (written but not yet built or run: first build needs the Avalonia packages) |
 
 ## After v1
 
 1. **Raw capture.** Store raw pulse timings for protocols ESPHome cannot decode and export them as
    `remote_transmitter.transmit_raw`. The parser currently ignores `Received Raw` lines.
-2. **Avalonia front end** for Linux and macOS (and Windows). Same core, new UI project.
+2. **Avalonia front end polish.** Build and run it on Linux, then fix whatever the first run shows. The DataGrid package is marked deprecated in Avalonia's docs (still released); revisit if it is removed.
 3. **Home Assistant input source.** Receive presses as Home Assistant events over its WebSocket API
    (no MQTT), so the capture board can sit anywhere on the network. Needs per-protocol `on_<protocol>`
    triggers in the firmware, since ESPHome's `dump: all` only logs.

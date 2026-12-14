@@ -1,0 +1,146 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IrCapture.ViewModels"
+        x:Class="IrCapture.AvaloniaUI.MainWindow"
+        x:CompileBindings="False"
+        Title="IrCapture"
+        Width="1180" Height="900" MinWidth="860" MinHeight="620">
+
+  <DockPanel>
+
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_File">
+        <MenuItem Header="_Open project…" HotKey="Ctrl+O" InputGesture="Ctrl+O" Command="{Binding OpenProjectCommand}" />
+        <MenuItem Header="_New project…" HotKey="Ctrl+N" InputGesture="Ctrl+N" Command="{Binding NewProjectCommand}" />
+        <MenuItem Header="_Copy YAML to clipboard" HotKey="Ctrl+Shift+C" InputGesture="Ctrl+Shift+C" Command="{Binding CopyYamlCommand}" />
+        <Separator />
+        <MenuItem Header="E_xit" Click="OnExit" />
+      </MenuItem>
+      <MenuItem Header="_Tools">
+        <MenuItem Header="_Settings…" Command="{Binding ShowSettingsCommand}" />
+      </MenuItem>
+    </Menu>
+
+    <Grid Margin="12" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,170" RowSpacing="8">
+
+      <!-- Connection -->
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="Serial port:" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" MinWidth="180" />
+        <Button Content="Refresh" Command="{Binding RefreshPortsCommand}" />
+        <Button Content="{Binding ConnectButtonText}" Command="{Binding ToggleConnectionCommand}" MinWidth="100" />
+        <Button Content="Replay file…" Command="{Binding ReplayFileCommand}" />
+        <TextBlock Text="{Binding ConnectionText}" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Remote -->
+      <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="Remote:" VerticalAlignment="Center" />
+        <Button Content="Open…" Command="{Binding OpenProjectCommand}" />
+        <Button Content="New…" Command="{Binding NewProjectCommand}" />
+        <TextBlock Text="   Device ID:" VerticalAlignment="Center" />
+        <TextBox Text="{Binding DeviceIdText}" Width="170" />
+        <Button Content="Set" Command="{Binding ApplyDeviceIdCommand}" />
+        <TextBlock Text="{Binding RemoteLabel}" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Repeat -->
+      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="Send each code" VerticalAlignment="Center" />
+        <NumericUpDown Value="{Binding RepeatTimes}" Minimum="1" Maximum="20" FormatString="0" Width="110" />
+        <TextBlock Text="time(s), waiting" VerticalAlignment="Center" />
+        <NumericUpDown Value="{Binding RepeatWaitMs}" Minimum="0" Maximum="1000" FormatString="0" Width="130" />
+        <TextBlock Text="ms between sends   (1 = once; applies to every button of this remote)" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Mode -->
+      <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="Mode:" VerticalAlignment="Center" />
+        <RadioButton GroupName="mode" Content="Discovery" IsChecked="{Binding IsDiscoveryMode}" />
+        <RadioButton GroupName="mode" Content="Capture" IsChecked="{Binding IsCaptureMode}" />
+        <TextBlock Text="   Protocol:" VerticalAlignment="Center" />
+        <AutoCompleteBox Text="{Binding ProtocolText}" ItemsSource="{Binding ProtocolChoices}" MinimumPrefixLength="0" Width="150" />
+        <Button Content="Use protocol" Command="{Binding UseProtocolCommand}" />
+        <Button Content="Reset discovery" Command="{Binding ResetDiscoveryCommand}" />
+      </StackPanel>
+
+      <!-- Last press -->
+      <Border Grid.Row="4" Classes="group">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="heading" Text="Last press" />
+          <TextBlock Classes="mono" Text="{Binding FrameText}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding CountText}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelCommand}" />
+          </Grid>
+          <TextBlock Text="{Binding StateText}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding DiscoveryText}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <!-- Buttons -->
+      <Border Grid.Row="5" Classes="group">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
+          <TextBlock Classes="heading" Text="Buttons (sorted by name; edit names, flags and notes in the table)" />
+
+          <DataGrid x:Name="ButtonGrid" Grid.Row="1"
+                    ItemsSource="{Binding Buttons}"
+                    AutoGenerateColumns="False"
+                    SelectionMode="Extended"
+                    CanUserSortColumns="False"
+                    CanUserReorderColumns="False"
+                    CanUserResizeColumns="True"
+                    ClipboardCopyMode="None"
+                    GridLinesVisibility="All"
+                    BorderThickness="1" BorderBrush="Gray">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="200" />
+              <DataGridCheckBoxColumn Header="Disabled by default" Binding="{Binding DisabledByDefault}" Width="Auto" />
+              <DataGridTemplateColumn Header="Category" Width="130">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <ComboBox ItemsSource="{x:Static vm:ButtonRow.CategoryChoices}"
+                              SelectedItem="{Binding Category}"
+                              HorizontalAlignment="Stretch" Margin="2" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="Protocol" Binding="{Binding Protocol}" IsReadOnly="True" Width="Auto" />
+              <DataGridTemplateColumn Header="Code" IsReadOnly="True" Width="Auto">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding CodeText}" ToolTip.Tip="{Binding CodeTooltip}"
+                               VerticalAlignment="Center" Margin="8,0" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="*" />
+              <DataGridTextColumn Header="Source" Binding="{Binding Source}" IsReadOnly="True" Width="Auto" />
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+            <Button Content="Add by hand…" Command="{Binding AddManualCommand}" />
+            <Button Content="Disable selected" Command="{Binding DisableSelectedCommand}" />
+            <Button Content="Enable selected" Command="{Binding EnableSelectedCommand}" />
+            <Button Content="Delete selected" Command="{Binding DeleteSelectedCommand}" />
+            <Button Content="Copy YAML" Command="{Binding CopyYamlCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Log -->
+      <Border Grid.Row="6" Classes="group">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4">
+          <TextBlock Classes="heading" Text="Log" />
+          <ScrollViewer x:Name="LogScroll" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
+            <SelectableTextBlock Classes="mono" FontSize="12" Text="{Binding LogText}" />
+          </ScrollViewer>
+          <CheckBox Grid.Row="2" IsChecked="{Binding ShowRaw}" Content="Show raw input lines" />
+        </Grid>
+      </Border>
+
+    </Grid>
+  </DockPanel>
+
+</Window>

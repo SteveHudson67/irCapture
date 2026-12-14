@@ -1,0 +1,89 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:IrCapture.ViewModels"
+        x:Class="IrCapture.AvaloniaUI.AddButtonWindow"
+        x:CompileBindings="False"
+        Title="Add a button by hand"
+        Width="560" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+  <StackPanel Margin="16" Spacing="10">
+
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+      <TextBlock Grid.Row="0" Text="Name:" VerticalAlignment="Center" />
+      <TextBox x:Name="NameBox" Grid.Row="0" Grid.Column="1" Text="{Binding Name}" />
+      <TextBlock Grid.Row="1" Text="Type:" VerticalAlignment="Center" />
+      <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
+                ItemsSource="{x:Static vm:AddButtonViewModel.KindChoices}"
+                SelectedIndex="{Binding KindIndex}" />
+    </Grid>
+
+    <!-- Sony -->
+    <StackPanel IsVisible="{Binding IsSony}" Spacing="8">
+      <Grid ColumnDefinitions="Auto,Auto,24,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Command (0-127):" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Row="0" Grid.Column="1" Width="130" Minimum="0" Maximum="127" FormatString="0" Value="{Binding SonyCommand}" />
+        <TextBlock Grid.Row="0" Grid.Column="3" Text="Address:" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Row="0" Grid.Column="4" Width="130" Minimum="0" Maximum="{Binding SonyAddressMax}" FormatString="0" Value="{Binding SonyAddress}" />
+
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Bits:" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="1" Width="130"
+                  ItemsSource="{x:Static vm:AddButtonViewModel.SonyBitChoices}"
+                  SelectedItem="{Binding SonyBits}" />
+        <TextBlock Grid.Row="1" Grid.Column="3" Text="Extended:" VerticalAlignment="Center" IsVisible="{Binding IsTwentyBit}" />
+        <NumericUpDown Grid.Row="1" Grid.Column="4" Width="130" Minimum="0" Maximum="255" FormatString="0" Value="{Binding SonyExtended}" IsVisible="{Binding IsTwentyBit}" />
+      </Grid>
+      <TextBlock Text="{Binding SonyHint}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <!-- NEC -->
+    <Grid IsVisible="{Binding IsNec}" ColumnDefinitions="Auto,Auto,24,Auto,Auto,24,Auto,Auto" ColumnSpacing="8">
+      <TextBlock Grid.Column="0" Text="Device:" VerticalAlignment="Center" />
+      <NumericUpDown Grid.Column="1" Width="110" Minimum="0" Maximum="255" FormatString="0" Value="{Binding NecDevice}" />
+      <TextBlock Grid.Column="3" Text="Subdevice:" VerticalAlignment="Center" />
+      <NumericUpDown Grid.Column="4" Width="110" Minimum="0" Maximum="255" FormatString="0" Value="{Binding NecSubdevice}" />
+      <TextBlock Grid.Column="6" Text="Function:" VerticalAlignment="Center" />
+      <NumericUpDown Grid.Column="7" Width="110" Minimum="0" Maximum="255" FormatString="0" Value="{Binding NecFunction}" />
+    </Grid>
+
+    <!-- Other -->
+    <StackPanel IsVisible="{Binding IsOther}" Spacing="8">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+        <TextBlock Text="Protocol:" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" Text="{Binding OtherProtocol}" />
+      </Grid>
+      <TextBlock Text="Parameters, one key=value per line (for example data=0xE0E040BF):" />
+      <TextBox Text="{Binding OtherParameters}" AcceptsReturn="True" Height="90" />
+    </StackPanel>
+
+    <!-- What will be added -->
+    <Border Classes="group">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="mono" FontWeight="Bold" Text="{Binding PreviewText}" Classes.problem="{Binding PreviewHasProblem}" />
+        <TextBlock Classes="mono" FontSize="11" Text="{Binding PreviewDetail}" Classes.problem="{Binding PreviewHasProblem}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+      <TextBlock Grid.Row="0" Text="Notes:" VerticalAlignment="Center" />
+      <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Notes}" />
+      <TextBlock Grid.Row="1" Text="Category:" VerticalAlignment="Center" />
+      <ComboBox Grid.Row="1" Grid.Column="1" Width="200" HorizontalAlignment="Left"
+                ItemsSource="{x:Static vm:AddButtonViewModel.CategoryChoices}"
+                SelectedIndex="{Binding CategoryIndex}" />
+    </Grid>
+
+    <CheckBox IsChecked="{Binding DisabledByDefault}"
+              Content="Disabled by default (hidden until enabled in Home Assistant)" />
+
+    <TextBlock Classes="problem" Text="{Binding ErrorText}" TextWrapping="Wrap" />
+
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="Add" MinWidth="90" IsDefault="True" Click="OnAdd" />
+      <Button Content="Cancel" MinWidth="90" IsCancel="True" Click="OnCancel" />
+    </StackPanel>
+
+  </StackPanel>
+
+</Window>

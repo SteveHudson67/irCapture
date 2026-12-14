@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Avalonia front end: runs on Linux, Windows and macOS. All behaviour lives in IrCapture.ViewModels;
+       this project is windows, bindings and the toolkit's file pickers and clipboard.
+       Named AvaloniaUI, not Avalonia: a namespace called IrCapture.Avalonia would hide Avalonia's own root namespace. -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>IrCapture.AvaloniaUI</RootNamespace>
+    <AssemblyName>IrCaptureUI</AssemblyName>
+    <!-- Bindings are looked up at run time, as in Avalonia 11. Avalonia 12 compiles them by default, which would need x:DataType everywhere. -->
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Floating versions so the first restore picks current releases; pin them once everything builds.
+         The DataGrid package must be the same major.minor line as Avalonia itself. -->
+    <PackageReference Include="Avalonia" Version="12.*" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.*" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IrCapture.Core\IrCapture.Core.csproj" />
+    <ProjectReference Include="..\IrCapture.Serial\IrCapture.Serial.csproj" />
+    <ProjectReference Include="..\IrCapture.ViewModels\IrCapture.ViewModels.csproj" />
+  </ItemGroup>
+
+</Project>

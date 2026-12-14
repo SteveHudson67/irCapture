@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="IrCapture.AvaloniaUI.NamePromptWindow"
+        x:CompileBindings="False"
+        Title="Name this button"
+        Width="480" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+  <StackPanel Margin="16" Spacing="10">
+    <TextBlock Text="{Binding InfoText}" TextWrapping="Wrap" />
+    <TextBlock Text="{Binding PromptText}" TextWrapping="Wrap" />
+    <TextBox x:Name="NameBox" Text="{Binding Name}" />
+    <CheckBox IsChecked="{Binding DisabledByDefault}"
+              Content="Disabled by default (hidden until enabled in Home Assistant)" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="OK" MinWidth="84" IsDefault="True" IsEnabled="{Binding CanAccept}" Click="OnOk" />
+      <Button Content="Discard" MinWidth="84" IsCancel="True" Click="OnDiscard" />
+    </StackPanel>
+  </StackPanel>
+
+</Window>

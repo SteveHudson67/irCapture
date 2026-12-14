@@ -28,12 +28,15 @@ src/IrCapture.Core          UI-independent library: parser, press grouping, capt
 src/IrCapture.Serial        reads the ESP32's log lines from a USB serial port
 src/IrCapture.Console       text front end (the `ircapture` program)
 src/IrCapture.WinForms      Windows desktop front end (IrCaptureWin)
+src/IrCapture.ViewModels    what the graphical front ends share: table rows, dialogs' rules, commands (no UI toolkit)
+src/IrCapture.AvaloniaUI    Avalonia desktop front end for Linux, Windows and macOS (IrCaptureUI)
 samples/replay.txt          sample log lines, to try the front ends without hardware
 tests/IrCapture.Core.Tests  xUnit tests; they need no hardware
 firmware/capture.yaml       minimal ESPHome config for the capture board
 ```
 
-Front ends (console, WinForms, later Avalonia) only call `CaptureSession` commands and listen to its events.
+Front ends (console, WinForms, Avalonia) only call `CaptureSession` commands and listen to its events. The Avalonia
+front end keeps all of its behaviour in `IrCapture.ViewModels`, which has no UI or serial dependency and is unit tested.
 
 ## Build and test
 
@@ -80,6 +83,22 @@ choose one and click **Use protocol**, then press a button three times and name 
 list, **Copy YAML** puts the paste-ready entries on the clipboard, and **Tools > Settings** holds the rarely
 changed options (press gap, presses needed, YAML layout). The window remembers the last project and port.
 The WinForms project does not build on Linux or macOS; the Core, Serial and Console projects do.
+
+## Run the Avalonia app (Linux, Windows, macOS)
+
+```
+dotnet run --project src/IrCapture.AvaloniaUI
+```
+
+It does the same job as the WinForms window: connect or replay, capture and name buttons, edit the table, add hidden
+codes by hand, copy the YAML. Two differences: **Open…** and **New…** are separate commands (the file pickers differ),
+and **Delete** and **Ctrl+C / Ctrl+V** work on the table the same way as in WinForms.
+
+On Linux your user needs permission to read the serial port. On most distributions that means being in the
+`dialout` group (`sudo usermod -aG dialout $USER`, then log out and in), or `uucp` on Arch.
+
+The Avalonia packages use floating versions (`12.*`) so the first restore picks the current release; pin them once it
+builds. The DataGrid package must match Avalonia's major.minor version.
 
 ## Try it without hardware
 

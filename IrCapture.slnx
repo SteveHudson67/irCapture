@@ -4,8 +4,11 @@
     <Project Path="src/IrCapture.Serial/IrCapture.Serial.csproj" />
     <Project Path="src/IrCapture.Console/IrCapture.Console.csproj" />
     <Project Path="src/IrCapture.WinForms/IrCapture.WinForms.csproj" />
+    <Project Path="src/IrCapture.ViewModels/IrCapture.ViewModels.csproj" />
+    <Project Path="src/IrCapture.AvaloniaUI/IrCapture.AvaloniaUI.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/IrCapture.Core.Tests/IrCapture.Core.Tests.csproj" />
+    <Project Path="tests/IrCapture.ViewModels.Tests/IrCapture.ViewModels.Tests.csproj" />
   </Folder>
 </Solution>

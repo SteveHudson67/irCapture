@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- UI-independent view models shared by the graphical front ends (Avalonia today). No UI or serial-port packages here,
+       so everything in this project builds and is unit tested on any machine. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\IrCapture.Core\IrCapture.Core.csproj" />
+  </ItemGroup>
+
+</Project>
