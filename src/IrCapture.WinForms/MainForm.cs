@@ -77,7 +77,7 @@ internal sealed class MainForm : Form
     private readonly NumericUpDown _repeatWait = new() { Minimum = 0, Maximum = RemoteProject.MaxRepeatWaitMs, Width = 75 };
 
     // Buttons and log
-    private readonly DataGridView _grid = new()
+    private readonly ButtonGrid _grid = new()
     {
         AllowUserToAddRows = false,
         AllowUserToDeleteRows = false,
@@ -377,6 +377,7 @@ internal sealed class MainForm : Form
         };
         _grid.CellValueChanged += OnGridCellValueChanged;
         _grid.DataError += (_, e) => e.ThrowException = false;
+        _grid.PasteTextRequested += PasteNotesIntoSelected;
         _grid.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Delete && !_grid.IsCurrentCellInEditMode)
@@ -954,6 +955,39 @@ internal sealed class MainForm : Form
                 }
 
                 break;
+        }
+    }
+
+    /// <summary>Ctrl+V on the table: the clipboard text becomes the Notes of every selected row (or the current row).</summary>
+    private void PasteNotesIntoSelected(string text)
+    {
+        var session = _session;
+        if (session is null)
+        {
+            return;
+        }
+
+        // Notes are one line; join any line breaks with a space.
+        var notes = string.Join(" ", text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        if (notes.Length == 0)
+        {
+            return;
+        }
+
+        var names = SelectedNames();
+        if (names.Count == 0 && _grid.CurrentRow?.Tag is string current)
+        {
+            names.Add(current);
+        }
+
+        foreach (var name in names)
+        {
+            session.SetNotes(name, notes);
+        }
+
+        if (names.Count > 0)
+        {
+            AppendLog(names.Count == 1 ? $"Notes set on \"{names[0]}\"." : $"Notes set on {names.Count} buttons.");
         }
     }
 
