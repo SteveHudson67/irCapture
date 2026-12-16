@@ -5,7 +5,7 @@ namespace IrCapture.Core.Parsing;
 /// <summary>
 /// Turns one line of ESPHome serial log output into a <see cref="DecodedFrame"/>.
 /// Strips the colour escape codes ESP-IDF adds, and accepts comma- or space-separated parameters.
-/// Raw and Pronto dumps are ignored in v1 (see ROADMAP.md).
+/// Single-line frames only. Multi-line Pronto dumps are put together by <see cref="LogLineReader"/>; Raw dumps are still ignored.
 /// </summary>
 public static partial class LogLineParser
 {
@@ -24,6 +24,9 @@ public static partial class LogLineParser
 
     [GeneratedRegex(@"(?<key>[A-Za-z_][A-Za-z0-9_]*)=(?<val>'[^']*'|[^\s,]+)")]
     private static partial Regex Parameter();
+
+    /// <summary>The line without the colour codes ESP-IDF adds, so the log can be shown or parsed as plain text.</summary>
+    public static string StripEscapes(string? line) => line is null ? string.Empty : AnsiEscapes().Replace(line, string.Empty);
 
     /// <summary>True for parameters that describe how long a button was held, not which button it is.</summary>
     public static bool IsIgnoredParameter(string name) => IgnoredParameters.Contains(name);

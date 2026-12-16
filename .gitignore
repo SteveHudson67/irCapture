@@ -4,3 +4,6 @@ obj/
 *.user
 *.suo
 TestResults/
+# Output of "dotnet publish" (e.g. -o artifacts/linux-x64): single-file builds are 100 MB or more
+artifacts/
+publish/

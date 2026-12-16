@@ -31,7 +31,7 @@ public static class ManualDefaults
                 var key = (ManualCodes.DecodeSony(data, bits).Address, bits);
                 sony[key] = sony.GetValueOrDefault(key) + 1;
             }
-            else
+            else if (string.Equals(button.Protocol, "NEC", StringComparison.OrdinalIgnoreCase))
             {
                 var address = Convert.ToUInt32(StripHex(button.Parameters.First(p => string.Equals(p.Key, "address", StringComparison.OrdinalIgnoreCase)).Value), 16);
                 var key = ((int)(address & 0xFF), (int)(address >> 8));

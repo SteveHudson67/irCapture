@@ -100,6 +100,24 @@ On Linux your user needs permission to read the serial port. On most distributio
 The Avalonia packages use floating versions (`12.*`) so the first restore picks the current release; pin them once it
 builds. The DataGrid package must match Avalonia's major.minor version.
 
+## Remotes ESPHome cannot decode (Pronto)
+
+If a remote shows no `Received <protocol>:` lines but you do see `Received Pronto:` lines in the raw log, ESPHome heard
+the signal but has no decoder for it. IrCapture can still capture it:
+
+1. In Discovery mode press a few buttons. **Pronto** is listed as decoding on every press (always last).
+2. Type `Pronto` as the protocol, click **Use protocol**, and capture as usual.
+
+The code is stored and exported as `remote_transmitter.transmit_pronto` with the data in quotes. Things to know:
+
+- It is a copy of the signal's timing, not a decoded button, so the table shows only a summary such as
+  `Pronto 38 kHz, 26 pulse pairs`; the full code is in the tooltip and the YAML.
+- Timings are snapped to clean values so repeated presses match, and the trailing gap is set to a fixed value (it
+  comes from the receiver's idle time, not the remote). Two presses are the same button when their pulse shapes match.
+- Try it without a remote: `samples/pronto-replay.txt` (see the comments at the top of the file).
+- The export assumes ESPHome's `transmit_pronto` takes the code as `data: "..."` and, like the other actions, a `repeat:` block.
+  ESPHome refuses a code whose word count does not match its header, so do not edit the data by hand.
+
 ## Try it without hardware
 
 `samples/replay.txt` holds illustrative log lines for nine button presses (the codes are made up).

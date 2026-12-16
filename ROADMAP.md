@@ -28,11 +28,13 @@ Status key: **done** = written (see the build note in README), **next** = the ag
 | LR Remotes dashboard: add a Sceptre page and rebuild the pages with text labels | later |
 | Shared view-model layer (`IrCapture.ViewModels`): table rows, dialogs, commands; unit tested without any UI toolkit | done (builds; tests pass) |
 | Avalonia front end (`IrCapture.AvaloniaUI`) for Linux, Windows and macOS | done (written but not yet built or run: first build needs the Avalonia packages) |
+| Pronto capture for remotes ESPHome cannot decode: multi-line dumps are assembled, timings snapped to clean values, and the code is exported as `transmit_pronto` | done (tested with a replay file; not yet tried on a real remote) |
 
 ## After v1
 
-1. **Raw capture.** Store raw pulse timings for protocols ESPHome cannot decode and export them as
-   `remote_transmitter.transmit_raw`. The parser currently ignores `Received Raw` lines.
+1. **Raw microsecond capture.** ESPHome's `raw` dump (times in microseconds) is still ignored. Remotes ESPHome cannot
+   decode are now handled through the `pronto` dump instead (see the table above), so this is only needed if a
+   remote needs exact timings or a carrier other than the one the Pronto code states.
 2. **Avalonia front end polish.** Build and run it on Linux, then fix whatever the first run shows. The DataGrid package is marked deprecated in Avalonia's docs (still released); revisit if it is removed.
 3. **Home Assistant input source.** Receive presses as Home Assistant events over its WebSocket API
    (no MQTT), so the capture board can sit anywhere on the network. Needs per-protocol `on_<protocol>`

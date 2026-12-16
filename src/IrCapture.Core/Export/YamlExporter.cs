@@ -79,7 +79,7 @@ public static class YamlExporter
 
             foreach (var (name, value) in OrderedParameters(button))
             {
-                sb.Append(parameterPad).Append(name).Append(": ").Append(value).Append('\n');
+                sb.Append(parameterPad).Append(name).Append(": ").Append(NeedsQuotes(value) ? Quote(value) : value).Append('\n');
             }
 
             if (project.RepeatTimes > 1)
@@ -102,6 +102,10 @@ public static class YamlExporter
                 return index < 0 ? int.MaxValue : index;
             })
             .ThenBy(p => p.Name, StringComparer.Ordinal);
+
+    // Numbers and words go in as they are; anything with a space (such as a Pronto code) must be quoted.
+    private static bool NeedsQuotes(string value) =>
+        value.Any(char.IsWhiteSpace) || value.Contains('#') || value.Contains(": ", StringComparison.Ordinal);
 
     private static string OneLine(string text) =>
         new string(text.Select(c => char.IsControl(c) ? ' ' : c).ToArray());

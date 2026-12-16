@@ -5,6 +5,7 @@ using IrCapture.Core.Capture;
 using IrCapture.Core.Export;
 using IrCapture.Core.Input;
 using IrCapture.Core.Model;
+using IrCapture.Core.Parsing;
 using IrCapture.Core.Settings;
 using IrCapture.Core.Storage;
 
@@ -591,7 +592,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _session?.ProcessLine(line);
         if (_showRaw)
         {
-            _ui.Post(() => AppendLog("> " + line));
+            _ui.Post(() => AppendLog("> " + LogLineParser.StripEscapes(line)));
         }
     }
 

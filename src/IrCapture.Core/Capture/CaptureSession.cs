@@ -21,6 +21,7 @@ public sealed class CaptureSession
     private readonly Func<DateTime> _clock;
     private readonly IProjectWriter? _writer;
     private readonly PressGrouper _grouper;
+    private readonly LogLineReader _reader = new();
     private readonly Dictionary<string, int> _tally = new(StringComparer.OrdinalIgnoreCase);
 
     private SessionMode _mode;
@@ -103,13 +104,14 @@ public sealed class CaptureSession
     /// <summary>Feeds one line of serial output. Lines that are not decoded frames are ignored.</summary>
     public void ProcessLine(string? line)
     {
-        if (!LogLineParser.TryParse(line, out var frame) || frame is null)
-        {
-            return;
-        }
-
         Locked(() =>
         {
+            // A Pronto dump spans several lines, so the reader keeps state between calls.
+            if (!_reader.TryRead(line, out var frame) || frame is null)
+            {
+                return;
+            }
+
             var finished = _grouper.Add(frame, _clock());
             if (finished is not null)
             {
@@ -591,7 +593,8 @@ public sealed class CaptureSession
         var common = _tally
             .Where(t => t.Value == _pressesSeen)
             .Select(t => t.Key)
-            .OrderBy(PreferenceIndex)
+            .OrderBy(k => string.Equals(k, "Pronto", StringComparison.OrdinalIgnoreCase) ? 1 : 0)   // the raw fallback decodes on every press, so it goes last
+            .ThenBy(PreferenceIndex)
             .ThenBy(k => k, StringComparer.OrdinalIgnoreCase)
             .ToList();
 

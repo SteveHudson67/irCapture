@@ -686,7 +686,7 @@ internal sealed class MainForm : Form
         _session?.ProcessLine(line);
         if (_showRaw)
         {
-            UiPost(() => AppendLog("> " + line));
+            UiPost(() => AppendLog("> " + LogLineParser.StripEscapes(line)));
         }
     }
 
@@ -1073,13 +1073,26 @@ internal sealed class MainForm : Form
     private static string DescribeForPrompt(DecodedFrame frame)
     {
         var description = CodeDescriber.Describe(frame);
+        if (IsPronto(frame, description))
+        {
+            return description.Text;   // the full timing is far too long for a prompt
+        }
+
         return description.IsDecoded
             ? description.Text + Environment.NewLine + "(" + frame.Protocol + "   " + description.Raw + ")"
             : frame.Protocol + "   " + description.Raw;
     }
 
-    private static string FormatFrame(DecodedFrame frame) =>
-        frame.Protocol + "   " + string.Join("   ", frame.Parameters.Select(p => p.Key + " " + p.Value));
+    private static bool IsPronto(DecodedFrame frame, CodeDescription description) =>
+        description.IsDecoded && frame.Protocol.Equals("Pronto", StringComparison.OrdinalIgnoreCase);
+
+    private static string FormatFrame(DecodedFrame frame)
+    {
+        var description = CodeDescriber.Describe(frame);
+        return IsPronto(frame, description)
+            ? description.Text
+            : frame.Protocol + "   " + string.Join("   ", frame.Parameters.Select(p => p.Key + " " + p.Value));
+    }
 
     // ---- Commands ----------------------------------------------------------------------------------
 

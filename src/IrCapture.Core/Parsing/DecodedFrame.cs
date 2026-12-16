@@ -4,7 +4,7 @@ namespace IrCapture.Core.Parsing;
 
 /// <summary>
 /// One protocol decode of one IR frame, as reported by ESPHome's remote_receiver.
-/// Two frames are equal when the protocol and every parameter are equal.
+/// Two frames are equal when the protocol and every parameter are equal (a Pronto code compares by its shape).
 /// </summary>
 public sealed class DecodedFrame : IEquatable<DecodedFrame>
 {
@@ -22,7 +22,7 @@ public sealed class DecodedFrame : IEquatable<DecodedFrame>
         }
 
         Parameters = new ReadOnlyDictionary<string, string>(sorted);
-        Key = Protocol.ToUpperInvariant() + "|" + string.Join("|", sorted.Select(p => p.Key + "=" + p.Value));
+        Key = BuildKey(Protocol, sorted);
     }
 
     /// <summary>Protocol name as ESPHome printed it, e.g. "NEC".</summary>
@@ -42,6 +42,20 @@ public sealed class DecodedFrame : IEquatable<DecodedFrame>
 
     public override string ToString() =>
         Protocol + " " + string.Join(", ", Parameters.Select(p => p.Key + "=" + p.Value));
+
+    private static string BuildKey(string protocol, SortedDictionary<string, string> sorted)
+    {
+        // A Pronto code is raw timing, which differs by a cycle or two from press to press. Its identity is its
+        // shape (see ProntoCode.Signature), so two presses of one button are the same code.
+        if (protocol.Equals("Pronto", StringComparison.OrdinalIgnoreCase) &&
+            sorted.Count == 1 && sorted.TryGetValue("data", out var data) &&
+            ProntoCode.TryParse(data, out var code) && code is not null)
+        {
+            return "PRONTO|" + code.Signature();
+        }
+
+        return protocol.ToUpperInvariant() + "|" + string.Join("|", sorted.Select(p => p.Key + "=" + p.Value));
+    }
 
     private static string NormalizeValue(string value)
     {

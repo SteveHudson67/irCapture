@@ -70,6 +70,18 @@ public static class CodeDescriber
             return true;
         }
 
+        if (string.Equals(protocol, "Pronto", StringComparison.OrdinalIgnoreCase))
+        {
+            if (Find(parameters, "data") is not { } data || !ProntoCode.TryParse(data, out var pronto) || pronto is null)
+            {
+                return false;
+            }
+
+            text = "Pronto " + pronto.Summary;
+            hexLine = $"raw timing, {pronto.Words.Count - ProntoCode.HeaderWords} timing words";
+            return true;
+        }
+
         if (string.Equals(protocol, "NEC", StringComparison.OrdinalIgnoreCase))
         {
             if (!TryHex(parameters, "address", out var address) || !TryHex(parameters, "command", out var command))

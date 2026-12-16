@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Floating version so the first restore picks the current release; pin it once everything builds. -->
-    <PackageReference Include="System.IO.Ports" Version="*" />
+    <PackageReference Include="System.IO.Ports" Version="10.*" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\IrCapture.Core\IrCapture.Core.csproj" />
