@@ -1030,6 +1030,31 @@ internal sealed class MainForm : Form
         }
     }
 
+    /// <summary>"NEC 3/3 (3 different codes), JVC 3/3 (same code every time)", in suggestion order.</summary>
+    private static string DescribeTally(DiscoveryChangedArgs args)
+    {
+        string Describe(KeyValuePair<string, int> t)
+        {
+            var text = $"{t.Key} {t.Value}/{args.PressesSeen}";
+            if (args.PressesSeen >= 2 && args.Distinct is not null && args.Distinct.TryGetValue(t.Key, out var distinct) && t.Value >= 2)
+            {
+                text += distinct <= 1 ? " (same code every time)" : $" ({distinct} different codes)";
+            }
+
+            return text;
+        }
+
+        var ordered = args.CommonProtocols
+            .Where(p => args.Tally.ContainsKey(p))
+            .Select(p => new KeyValuePair<string, int>(p, args.Tally[p]))
+            .Concat(args.Tally
+                .Where(t => !args.CommonProtocols.Contains(t.Key, StringComparer.OrdinalIgnoreCase))
+                .OrderByDescending(t => t.Value)
+                .ThenBy(t => t.Key, StringComparer.OrdinalIgnoreCase));
+
+        return string.Join(", ", ordered.Select(Describe));
+    }
+
     private void ShowDiscovery(DiscoveryChangedArgs args)
     {
         if (args.PressesSeen == 0)
@@ -1038,12 +1063,7 @@ internal sealed class MainForm : Form
             return;
         }
 
-        var tally = string.Join(
-            ", ",
-            args.Tally
-                .OrderByDescending(t => t.Value)
-                .ThenBy(t => t.Key, StringComparer.OrdinalIgnoreCase)
-                .Select(t => $"{t.Key} {t.Value}/{args.PressesSeen}"));
+        var tally = DescribeTally(args);
 
         var common = args.CommonProtocols.Count > 0
             ? $"Decoded on every press: {string.Join(", ", args.CommonProtocols)}. Choose one and click \"Use protocol\"."

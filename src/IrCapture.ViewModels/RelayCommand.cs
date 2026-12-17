@@ -28,6 +28,27 @@ public sealed class RelayCommand : ICommand
     public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }
 
+/// <summary>A command that takes a parameter, such as the protocol on a suggestion button.</summary>
+public sealed class RelayCommand<T> : ICommand
+{
+    private readonly Action<T?> _execute;
+
+    public RelayCommand(Action<T?> execute)
+    {
+        _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+    }
+
+    public event EventHandler? CanExecuteChanged
+    {
+        add { }
+        remove { }
+    }
+
+    public bool CanExecute(object? parameter) => true;
+
+    public void Execute(object? parameter) => _execute(parameter is T value ? value : default);
+}
+
 /// <summary>A command that runs an async operation. Errors are handed to <c>onError</c> rather than crashing the app.</summary>
 public sealed class AsyncRelayCommand : ICommand
 {

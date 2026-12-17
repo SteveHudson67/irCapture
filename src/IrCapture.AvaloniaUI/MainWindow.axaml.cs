@@ -26,6 +26,16 @@ public partial class MainWindow : Window
         // key comes from its text box, which copies and pastes text on its own, so we leave it alone then.
         ButtonGrid.AddHandler(KeyDownEvent, OnGridKeyDown, RoutingStrategies.Tunnel);
 
+        // Enter in the protocol box does what "Use protocol" does.
+        ProtocolBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter && _vm.UseProtocolCommand.CanExecute(null))
+            {
+                e.Handled = true;
+                _vm.UseProtocolCommand.Execute(null);
+            }
+        };
+
         Opened += (_, _) => _vm.Initialize();
         Closing += (_, _) => _vm.Shutdown();
     }

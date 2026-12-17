@@ -43,6 +43,7 @@ public sealed record NameRequestedArgs(DecodedFrame Frame, string? SuggestedName
 public sealed record DiscoveryChangedArgs(
     int PressesSeen,
     IReadOnlyDictionary<string, int> Tally,
-    IReadOnlyList<string> CommonProtocols);
+    IReadOnlyList<string> CommonProtocols,
+    IReadOnlyDictionary<string, int>? Distinct = null);
 
 public sealed record NoticeArgs(NoticeLevel Level, string Message);

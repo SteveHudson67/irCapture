@@ -16,6 +16,10 @@ public sealed partial class LogLineReader
     [GeneratedRegex(@"\[remote\.pronto:\d+\]:\s*(?<hex>[0-9A-Fa-f]{1,4}(?:\s+[0-9A-Fa-f]{1,4})*)\s*$")]
     private static partial Regex ProntoChunk();
 
+    // A dump with only a few pulse pairs is not a button. The usual case is the short repeat code (9 ms + 2 ms)
+    // that NEC-style remotes send after the real frame, which is identical for every button.
+    private const int MinimumButtonPairs = 8;
+
     private readonly List<string> _words = new();
     private bool _collecting;
 
@@ -85,7 +89,7 @@ public sealed partial class LogLineReader
         var joined = string.Join(" ", _words);
         Reset();
 
-        if (_words.Count > expected || !ProntoCode.TryParse(joined, out var code) || code is null)
+        if (_words.Count > expected || !ProntoCode.TryParse(joined, out var code) || code is null || code.OncePairs + code.RepeatPairs < MinimumButtonPairs)
         {
             return false;
         }

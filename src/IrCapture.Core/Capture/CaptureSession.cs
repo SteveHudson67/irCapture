@@ -22,7 +22,9 @@ public sealed class CaptureSession
     private readonly IProjectWriter? _writer;
     private readonly PressGrouper _grouper;
     private readonly LogLineReader _reader = new();
+    private bool _warnedMultiFrame;   // the multi-frame warning is shown once per protocol, not on every press
     private readonly Dictionary<string, int> _tally = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, HashSet<DecodedFrame>> _distinct = new(StringComparer.OrdinalIgnoreCase);
 
     private SessionMode _mode;
     private CaptureState _state = CaptureState.Waiting;
@@ -168,6 +170,7 @@ public sealed class CaptureSession
             }
 
             _project.Protocol = clean;
+            _warnedMultiFrame = false;
             ResetCapture();
             TryPersist();
             Changed();
@@ -483,6 +486,18 @@ public sealed class CaptureSession
         foreach (var protocol in press.Protocols)
         {
             _tally[protocol] = _tally.TryGetValue(protocol, out var seen) ? seen + 1 : 1;
+
+            // The code capture would use for this protocol on this press, so presses of different buttons can be told apart.
+            var first = press.Frames.FirstOrDefault(f => f.Protocol.Equals(protocol, StringComparison.OrdinalIgnoreCase));
+            if (first is not null)
+            {
+                if (!_distinct.TryGetValue(protocol, out var set))
+                {
+                    _distinct[protocol] = set = new HashSet<DecodedFrame>();
+                }
+
+                set.Add(first);
+            }
         }
 
         RaiseDiscovery();
@@ -504,6 +519,15 @@ public sealed class CaptureSession
                 NoticeLevel.Info,
                 $"Ignored a press: it did not decode as {_project.Protocol} (it decoded as {string.Join(", ", press.Protocols)}).");
             return;
+        }
+
+        var sameProtocol = press.Frames.Count(f => f.Protocol.Equals(_project.Protocol, StringComparison.OrdinalIgnoreCase));
+        if (sameProtocol > 1 && !_warnedMultiFrame)
+        {
+            _warnedMultiFrame = true;
+            Say(
+                NoticeLevel.Warning,
+                $"This press sent {sameProtocol} different {_project.Protocol} codes; only the first is used. If different buttons end up with the same code, the difference may be in a later one (try the Pronto protocol).");
         }
 
         switch (_state)
@@ -577,6 +601,7 @@ public sealed class CaptureSession
     private void ResetDiscoveryCore()
     {
         _tally.Clear();
+        _distinct.Clear();
         _pressesSeen = 0;
     }
 
@@ -590,15 +615,18 @@ public sealed class CaptureSession
     private void RaiseDiscovery()
     {
         var snapshot = new Dictionary<string, int>(_tally, StringComparer.OrdinalIgnoreCase);
+        var distinct = _distinct.ToDictionary(d => d.Key, d => d.Value.Count, StringComparer.OrdinalIgnoreCase);
+        var mostDistinct = _tally.Where(t => t.Value == _pressesSeen).Select(t => distinct.GetValueOrDefault(t.Key)).DefaultIfEmpty(0).Max();
         var common = _tally
             .Where(t => t.Value == _pressesSeen)
             .Select(t => t.Key)
             .OrderBy(k => string.Equals(k, "Pronto", StringComparison.OrdinalIgnoreCase) ? 1 : 0)   // the raw fallback decodes on every press, so it goes last
+            .ThenBy(k => distinct.GetValueOrDefault(k) == mostDistinct ? 0 : 1)                     // protocols that cannot tell the buttons apart come after those that can
             .ThenBy(PreferenceIndex)
             .ThenBy(k => k, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var args = new DiscoveryChangedArgs(_pressesSeen, snapshot, common);
+        var args = new DiscoveryChangedArgs(_pressesSeen, snapshot, common, distinct);
         _pending.Add(() => DiscoveryChanged?.Invoke(args));
     }
 
