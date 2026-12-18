@@ -1,0 +1,23 @@
+# Wiring for the sending board (IR LED emitter). Render with:  wireviz emitter-board.yml -f sp
+
+connectors:
+  XIAO:
+    type: Seeed XIAO ESP32-C6
+    subtype: header pins
+    pinlabels: [5V, GND, D1 (GPIO1)]
+    notes: Power it from a wall charger
+  LED:
+    type: Adafruit 5639 high-power IR emitter
+    subtype: JST PH cable
+    pinlabels: [Power, Ground, Signal]
+
+cables:
+  W1:
+    wirecount: 3
+    colors: [RD, BK, WH]
+
+connections:
+  -
+    - XIAO: [1, 2, 3]
+    - W1: [1, 2, 3]
+    - LED: [1, 2, 3]

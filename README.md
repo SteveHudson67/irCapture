@@ -7,6 +7,8 @@ Plug an ESP32 with an IR receiver into your PC over USB, press a button on a rem
 name it ("Volume Up"), and IrCapture adds it to a sorted YAML file ready to paste under the
 `button:` section of an ESPHome `remote_transmitter` config.
 
+**New here? Start with the [quickstart](quickstart.md)**: wiring diagram, flashing the board, and capturing your first remote.
+
 > **Status: early.** The core library, serial input, console front end and WinForms front end are written.
 > The core and its unit tests build and pass; the serial input and both front ends have not been run on real
 > hardware yet (see [ROADMAP.md](ROADMAP.md)). Expect a few rough edges.

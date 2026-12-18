@@ -1,0 +1,26 @@
+# Wiring for the IrCapture capture board. Render with:  wireviz capture-board.yml -f sp
+# (needs WireViz and Graphviz; the rendered images live in ../images)
+
+connectors:
+  XIAO:
+    type: Seeed XIAO ESP32-C6
+    subtype: header pins
+    pinlabels: [3V3, GND, D0 (GPIO0), D1 (GPIO1)]
+    notes: Plug into USB for power and the serial log
+  IR:
+    type: Adafruit 5990 IR transceiver
+    subtype: JST PH 4-pin cable
+    pinlabels: [Power, Ground, Receiver out, LED in]
+    notes: Use 3V3, not 5V
+
+cables:
+  W1:
+    wirecount: 4
+    colors: [RD, BK, GN, WH]
+    notes: 4 wires. Follow the signal names if your cable's colours differ.
+
+connections:
+  -
+    - XIAO: [1, 2, 3, 4]
+    - W1: [1, 2, 3, 4]
+    - IR: [1, 2, 3, 4]
