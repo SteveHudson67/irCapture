@@ -1,0 +1,279 @@
+# Builds every IrCapture program and publishes a GitHub release.
+#
+# Run it from the Actions tab: Release -> Run workflow, pick the branch to release, fill in the form.
+# The release is tagged v<version> on the latest commit of that branch.
+#
+# Programs built (all self-contained single files, so nothing needs to be installed to run them):
+#   IrCaptureWin  Windows desktop app (WinForms)     win-x64
+#   IrCaptureUI   Linux desktop app (Avalonia)       linux-x64, linux-arm64
+#   ircapture     command-line tool                  win-x64, linux-x64, linux-arm64
+#
+# First time? Tick "Dry run": it tests and builds everything but publishes nothing; the files
+# are kept for a week as workflow artifacts so you can download and try them.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number, such as 1.2.3 or 1.3.0-beta.1 (no leading "v")'
+        required: true
+        type: string
+      notes:
+        description: 'Release notes (optional, one line; type \n for a line break)'
+        required: false
+        type: string
+      generate_notes:
+        description: 'Also add the list of changes since the last release'
+        required: true
+        type: boolean
+        default: true
+      prerelease:
+        description: 'Mark as a pre-release (versions with a "-" in them are marked automatically)'
+        required: true
+        type: boolean
+        default: false
+      draft:
+        description: 'Save as a draft to review and publish by hand'
+        required: true
+        type: boolean
+        default: false
+      dry_run:
+        description: 'Dry run: test and build only, do not create a release'
+        required: true
+        type: boolean
+        default: false
+
+# Only one release at a time.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # ---------------------------------------------------------------------------------------------
+  # Check the version before spending time on anything else.
+  # ---------------------------------------------------------------------------------------------
+  prepare:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - name: Validate the version and make sure the tag is free
+        id: check
+        env:
+          RAW_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          version="${RAW_VERSION#v}"
+          version="$(echo "$version" | xargs)"
+
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$RAW_VERSION' is not a valid version. Use 1.2.3, or 1.2.3-beta.1 for a pre-release."
+            exit 1
+          fi
+
+          tag="v$version"
+          if [ "$DRY_RUN" != "true" ] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::The tag $tag already exists. Pick a new version number."
+            exit 1
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag from $GITHUB_SHA"
+
+  # ---------------------------------------------------------------------------------------------
+  # Run the unit tests. Nothing is built or published if they fail.
+  # ---------------------------------------------------------------------------------------------
+  test:
+    name: Unit tests
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Core tests
+        run: dotnet test tests/IrCapture.Core.Tests -c Release
+
+      - name: View model tests
+        run: dotnet test tests/IrCapture.ViewModels.Tests -c Release
+
+  # ---------------------------------------------------------------------------------------------
+  # Build each program for each platform.
+  # ---------------------------------------------------------------------------------------------
+  build:
+    name: ${{ matrix.asset }} ${{ matrix.rid }}
+    needs: [prepare, test]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # Windows desktop app. WinForms has to be built on Windows.
+          - { asset: IrCaptureWin,      project: src/IrCapture.WinForms,    exe: IrCaptureWin, rid: win-x64,      os: windows-latest, pack: zip }
+          # Linux desktop app. Built on Ubuntu for both CPUs: the output is managed code plus ready-made native libraries.
+          - { asset: IrCaptureUI,       project: src/IrCapture.AvaloniaUI,  exe: IrCaptureUI,  rid: linux-x64,    os: ubuntu-latest,  pack: tar.gz }
+          - { asset: IrCaptureUI,       project: src/IrCapture.AvaloniaUI,  exe: IrCaptureUI,  rid: linux-arm64,  os: ubuntu-latest,  pack: tar.gz }
+          # Command-line tool.
+          - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: win-x64,      os: windows-latest, pack: zip }
+          - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: linux-x64,    os: ubuntu-latest,  pack: tar.gz }
+          - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: linux-arm64,  os: ubuntu-latest,  pack: tar.gz }
+          # To also ship the Avalonia app for Windows, add:
+          # - { asset: IrCaptureUI, project: src/IrCapture.AvaloniaUI, exe: IrCaptureUI, rid: win-x64, os: windows-latest, pack: zip }
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      FILE: ${{ matrix.asset }}-${{ needs.prepare.outputs.version }}-${{ matrix.rid }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # Self-contained single file: the .NET runtime and every library are packed into one executable.
+      # Not trimmed (Avalonia looks properties up by name at run time, and trimming would remove them).
+      # On a minimal Linux image without ICU, the console tool can add: -p:InvariantGlobalization=true
+      - name: Publish
+        run: >
+          dotnet publish "${{ matrix.project }}"
+          -c Release
+          -r "${{ matrix.rid }}"
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          -p:Version="$VERSION"
+          -o "publish/$FILE"
+
+      - name: Add the licence
+        run: cp LICENSE "publish/$FILE/"
+
+      - name: Pack (tar.gz on Linux so the executable bit survives)
+        if: matrix.pack == 'tar.gz'
+        run: |
+          chmod +x "publish/$FILE/${{ matrix.exe }}"
+          tar -C "publish/$FILE" -czf "$FILE.tar.gz" .
+
+      - name: Pack (zip on Windows)
+        if: matrix.pack == 'zip'
+        shell: pwsh
+        run: Compress-Archive -Path "publish/$env:FILE/*" -DestinationPath "$env:FILE.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}.${{ matrix.pack }}
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------------------------
+  # Create the release with every file attached. Skipped on a dry run.
+  # ---------------------------------------------------------------------------------------------
+  release:
+    name: Publish release
+    needs: [prepare, build]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      # Passed through the environment, never pasted into a script, so the notes cannot run as code.
+      NOTES: ${{ inputs.notes }}
+      GENERATE_NOTES: ${{ inputs.generate_notes }}
+      PRERELEASE: ${{ inputs.prerelease }}
+      DRAFT: ${{ inputs.draft }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Write the release notes
+        run: |
+          set -euo pipefail
+          {
+            if [ -n "$NOTES" ]; then
+              printf '%b\n\n' "$NOTES"
+            fi
+
+            if [ "$GENERATE_NOTES" = "true" ]; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+                -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" --jq .body
+              echo
+            fi
+
+            cat <<'EOF'
+          ### Which file do I need?
+
+          Everything is self-contained: you do not need to install .NET.
+
+          | File | What it is |
+          |---|---|
+          | `IrCaptureWin-<version>-win-x64.zip` | Windows desktop app |
+          | `IrCaptureUI-<version>-linux-x64.tar.gz` / `-linux-arm64.tar.gz` | Linux desktop app (Avalonia), for PCs and for Arm boards such as a Raspberry Pi |
+          | `IrCapture-Console-<version>-<platform>` | Command-line tool for Windows (x64) and Linux (x64, Arm64) |
+          | `SHA256SUMS.txt` | Checksums for checking a download |
+
+          Linux: unpack with `tar -xzf <file>`, then run the program. Reading a serial port needs permission,
+          usually membership of the `dialout` group.
+          EOF
+          } > notes.md
+
+          # Put the real version number in the file names shown in the table.
+          sed -i "s/<version>/$VERSION/g" notes.md
+
+          echo "----- notes -----"
+          cat notes.md
+
+      - name: Create the release
+        run: |
+          set -euo pipefail
+          flags=()
+          if [ "$PRERELEASE" = "true" ] || [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          if [ "$DRAFT" = "true" ]; then flags+=(--draft); fi
+
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "IrCapture $TAG" \
+            --notes-file notes.md \
+            "${flags[@]}"
