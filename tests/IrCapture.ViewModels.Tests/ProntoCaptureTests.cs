@@ -55,7 +55,7 @@ public class ProntoCaptureTests
     }
 
     [Fact]
-    public void Two_buttons_stay_apart_and_a_repeated_button_is_recognised()
+    public void Two_buttons_stay_apart_and_a_repeated_button_is_recognized()
     {
         using var h = new Harness();
         UseProntoProtocol(h);
@@ -84,7 +84,7 @@ public class ProntoCaptureTests
     }
 
     [Fact]
-    public void The_raw_log_has_no_colour_codes()
+    public void The_raw_log_has_no_color_codes()
     {
         using var h = new Harness();
         h.Vm.ToggleConnectionCommand.Execute(null);

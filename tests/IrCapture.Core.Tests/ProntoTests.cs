@@ -326,7 +326,7 @@ public class LogLineReaderTests
     }
 
     [Fact]
-    public void Colour_codes_are_stripped_for_display()
+    public void Color_codes_are_stripped_for_display()
     {
         Assert.Equal("[D][remote.beo4:085]: Beo4: n_sym=52", LogLineParser.StripEscapes("\u001b[0;36m[D][remote.beo4:085]: Beo4: n_sym=52\u001b[0m"));
         Assert.Equal(string.Empty, LogLineParser.StripEscapes(null));

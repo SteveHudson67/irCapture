@@ -16,7 +16,7 @@ public sealed class ProntoCode
     // is replaced by a fixed value (about 27 ms at 38 kHz). Only done for codes with no repeat section.
     private const ushort TrailingGap = 0x0400;
 
-    // Timings within this ratio of their neighbour belong to one cluster (one nominal duration).
+    // Timings within this ratio of their neighbor belong to one cluster (one nominal duration).
     private const double Tolerance = 1.2;
 
     private readonly ushort[] _words;
@@ -156,9 +156,9 @@ public sealed class ProntoCode
     private sealed record Cluster(int Index, int Representative);
 
     /// <summary>
-    /// Groups timings that sit close together. Neighbouring distinct values join one cluster while each is within
+    /// Groups timings that sit close together. Neighboring distinct values join one cluster while each is within
     /// 20% (plus one cycle) of the one before it. A cluster is represented by its median, and because the split
-    /// rule only looks at neighbours, the representatives of different clusters always stay apart, so normalizing
+    /// rule only looks at neighbors, the representatives of different clusters always stay apart, so normalizing
     /// twice gives the same result.
     /// </summary>
     private static Dictionary<int, Cluster> ClusterValues(IEnumerable<int> values)

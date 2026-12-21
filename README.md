@@ -38,7 +38,7 @@ firmware/capture.yaml       minimal ESPHome config for the capture board
 ```
 
 Front ends (console, WinForms, Avalonia) only call `CaptureSession` commands and listen to its events. The Avalonia
-front end keeps all of its behaviour in `IrCapture.ViewModels`, which has no UI or serial dependency and is unit tested.
+front end keeps all of its behavior in `IrCapture.ViewModels`, which has no UI or serial dependency and is unit tested.
 
 ## Build and test
 

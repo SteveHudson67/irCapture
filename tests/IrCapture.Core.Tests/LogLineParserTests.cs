@@ -17,7 +17,7 @@ public class LogLineParserTests
     }
 
     [Fact]
-    public void Strips_colour_escape_codes()
+    public void Strips_color_escape_codes()
     {
         var line = "\u001b[0;36m[D][remote.nec:068]: Received NEC: address=0xD26C, command=0x1EE1\u001b[0m";
 

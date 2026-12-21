@@ -127,7 +127,7 @@ public static class ManualCodes
     {
         if (value < 0 || value > max)
         {
-            throw new ArgumentOutOfRangeException(name, $"{name} must be between 0 and {max}.");
+            throw new ArgumentOutOfRangeException(name, $"{name} must be between 0 and {max}, but got {value}.");
         }
     }
 }

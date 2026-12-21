@@ -20,23 +20,16 @@ To send the codes later you might also want a high power board with transmit onl
 
 ## 2. Wire the capture board
 
-Four wires between the XIAO ESP32-C6 and the Adafruit IR transceiver:
+The XIAO ESP32-C6 has no connector: you solder wires to its edge pads. Four wires go between it and the Adafruit IR transceiver, whose 4-pin JST PH connector takes the other ends:
 
 ![Wiring: XIAO ESP32-C6 to Adafruit 5990 IR transceiver](docs/images/capture-board.png)
 
-| Wire | XIAO ESP32-C6 pin | Adafruit 5990 |
-|---|---|---|
-| red | **3V3** | Power |
-| black | **GND** | Ground |
-| green | **D0** (GPIO0) | Receiver out |
-| white | **D1** (GPIO1) | LED in |
-
+- **Finding the pads:** hold the board front side up with the USB-C plug on the left. The top row of pads is 5V, GND, 3V3, D10, D9, D8, D7 and the bottom row is D0, D1, D2, D3, D4, D5, D6 (left to right). Every pad is labeled on the back of the board.
 - **Use 3V3, not 5V.** The receiver's output follows the supply voltage, and the ESP32-C6's pins only tolerate 3.3 V.
-- The white wire is not used while capturing, but wiring it now means the same board can send later.
-- Wire colors match a cable from Amazon. The board does not come with a cable. If your cable colors differ, go by the signal names in the table.
+- The "3 OUT to D0 In" connection is not used while capturing, but wiring it now means the same board can send later.
 - Power comes from the USB cable, which also carries the log that IrCapture reads.
 
-Higher-resolution diagram: [capture-board.svg](docs/images/capture-board.svg). Editable source: [capture-board.yml](docs/wiring/capture-board.yml) (made with [WireViz](https://github.com/wireviz/WireViz)).
+Higher-resolution diagram: [capture-board.svg](docs/images/capture-board.svg). Both diagrams are drawn by [make_diagrams.py](docs/wiring/make_diagrams.py), so the wiring is easy to change.
 
 ## 3. Flash the capture firmware
 
@@ -113,13 +106,7 @@ The optional sending board is a second XIAO ESP32-C6 with a high-power IR emitte
 
 ![Wiring: XIAO ESP32-C6 to Adafruit 5639 IR emitter](docs/images/emitter-board.png)
 
-| Wire | XIAO ESP32-C6 pin | Emitter |
-|---|---|---|
-| red | **5V** | Power |
-| black | **GND** | Ground |
-| white | **D1** (GPIO1) | Signal |
-
-Power this board from a wall charger. A USB port on a KVM switch can reset it when the emitter fires. Editable source: [emitter-board.yml](docs/wiring/emitter-board.yml).
+Power this board from a wall charger. At least a 1a (5W) charger is recommended (and required if you add an optional 3rd LED for range). A USB port on a KVM switch can reset it when the emitter fires. Solder the wires to the pads as before; the diagram is [emitter-board.svg](docs/images/emitter-board.svg).
 
 Then build your ESPHome config, with the standard Wi-Fi, `api` and `ota` settings that every ESPHome device has, and add:
 

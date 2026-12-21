@@ -54,7 +54,7 @@ public class YamahaCaptureTests
     {
         var jvc = new[] { YamahaLog.Line1, YamahaLog.Line2, YamahaLog.Line3 }.Select(p => Of(p, "JVC")).ToArray();
 
-        Assert.Equal(1, jvc.Distinct().Count());
+        Assert.Single(jvc.Distinct());
         Assert.Equal("0x5EA1", jvc[0].Parameters["data"]);
     }
 

@@ -102,13 +102,13 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props') }}
@@ -149,13 +149,13 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props') }}
@@ -177,7 +177,7 @@ jobs:
           -p:Version="$VERSION"
           -o "publish/$FILE"
 
-      - name: Add the licence
+      - name: Add the license
         run: cp LICENSE "publish/$FILE/"
 
       - name: Pack (tar.gz on Linux so the executable bit survives)
@@ -191,7 +191,7 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path "publish/$env:FILE/*" -DestinationPath "$env:FILE.zip"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.FILE }}
           path: ${{ env.FILE }}.${{ matrix.pack }}
@@ -218,7 +218,7 @@ jobs:
       PRERELEASE: ${{ inputs.prerelease }}
       DRAFT: ${{ inputs.draft }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true

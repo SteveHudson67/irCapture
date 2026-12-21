@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The Avalonia front end: runs on Linux, Windows and macOS. All behaviour lives in IrCapture.ViewModels;
+  <!-- The Avalonia front end: runs on Linux, Windows and macOS. All behavior lives in IrCapture.ViewModels;
        this project is windows, bindings and the toolkit's file pickers and clipboard.
        Named AvaloniaUI, not Avalonia: a namespace called IrCapture.Avalonia would hide Avalonia's own root namespace. -->
 

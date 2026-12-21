@@ -198,7 +198,7 @@ internal sealed class AddButtonDialog : Form
         Controls.Add(_otherPanel);
     }
 
-    // ---- Behaviour ---------------------------------------------------------------------------
+    // ---- Behavior ---------------------------------------------------------------------------
 
     private void KindChanged()
     {

@@ -25,7 +25,7 @@ internal static class ProntoSamples
         return string.Join(" ", words.Select(w => w.ToString("X4")));
     }
 
-    /// <summary>The log lines ESPHome prints for one code: Beo4's debug line, the header, then 230-character chunks, each with colour codes.</summary>
+    /// <summary>The log lines ESPHome prints for one code: Beo4's debug line, the header, then 230-character chunks, each with color codes.</summary>
     public static string[] DumpLines(string code)
     {
         var lines = new List<string>

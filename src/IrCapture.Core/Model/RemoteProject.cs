@@ -50,7 +50,7 @@ public sealed class RemoteProject
             return byIgnoreCase != 0 ? byIgnoreCase : string.CompareOrdinal(a.Name, b.Name);
         });
 
-    /// <summary>Clamps the repeat settings and drops category values that are not recognised.</summary>
+    /// <summary>Clamps the repeat settings and drops category values that are not recognized.</summary>
     public void Normalize()
     {
         RepeatTimes = Math.Clamp(RepeatTimes, 1, MaxRepeatTimes);

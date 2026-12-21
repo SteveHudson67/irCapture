@@ -177,7 +177,7 @@ internal sealed class ConsoleRunner
 
             case 'x':
                 _session.Cancel();
-                Print("  cancelled");
+                Print("  canceled");
                 break;
 
             case 'l':
@@ -257,7 +257,7 @@ internal sealed class ConsoleRunner
             if (typed is null || typed.Trim().Equals("/cancel", StringComparison.OrdinalIgnoreCase))
             {
                 _session.Cancel();
-                Print("  cancelled");
+                Print("  canceled");
                 return;
             }
 

@@ -682,7 +682,7 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void Replay_cancelled_or_missing_does_nothing_or_reports()
+    public void Replay_canceled_or_missing_does_nothing_or_reports()
     {
         using var h = new Harness();
         h.Ui.ReplayFile = null;

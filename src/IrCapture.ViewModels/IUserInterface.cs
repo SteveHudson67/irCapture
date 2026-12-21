@@ -18,10 +18,10 @@ public interface IUserInterface
 
     Task<bool> ShowSettingsAsync(SettingsViewModel dialog);
 
-    /// <summary>Choose an existing project file. Null when cancelled.</summary>
+    /// <summary>Choose an existing project file. Null when canceled.</summary>
     Task<string?> PickProjectToOpenAsync(string? startFolder);
 
-    /// <summary>Choose where a new project file goes. Null when cancelled.</summary>
+    /// <summary>Choose where a new project file goes. Null when canceled.</summary>
     Task<string?> PickNewProjectAsync(string? startFolder, string suggestedFileName);
 
     Task<string?> PickReplayFileAsync();
