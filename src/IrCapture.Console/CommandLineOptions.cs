@@ -36,6 +36,7 @@ internal sealed class CommandLineOptions
           (--disable, --enable, --category, --rename, --delete and --add-sony can be repeated.)
 
           -h, --help           Show this help.
+          --version            Show the version and exit.
         """;
 
     public string? Port { get; private set; }
@@ -61,6 +62,8 @@ internal sealed class CommandLineOptions
     public bool ListPorts { get; private set; }
 
     public bool Help { get; private set; }
+
+    public bool ShowVersion { get; private set; }
 
     // ---- Batch editing ----
 
@@ -101,6 +104,10 @@ internal sealed class CommandLineOptions
             if (arg is "-h" or "--help" or "-?")
             {
                 options.Help = true;
+            }
+            else if (arg == "--version")
+            {
+                options.ShowVersion = true;
             }
             else if (arg == "--list-ports")
             {

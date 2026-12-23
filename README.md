@@ -1,5 +1,7 @@
 # IrCapture
 
+[![CI](https://github.com/SteveHudson67/irCapture/actions/workflows/ci.yml/badge.svg)](https://github.com/SteveHudson67/irCapture/actions/workflows/ci.yml)
+
 Capture IR remote codes with an ESP32 and turn them into ESPHome button entries you can paste straight
 into your config.
 
@@ -9,9 +11,17 @@ name it ("Volume Up"), and IrCapture adds it to a sorted YAML file ready to past
 
 **New here? Start with the [quickstart](quickstart.md)**: wiring diagram, flashing the board, and capturing your first remote.
 
-> **Status: early.** The core library, serial input, console front end and WinForms front end are written.
-> The core and its unit tests build and pass; the serial input and both front ends have not been run on real
-> hardware yet (see [ROADMAP.md](ROADMAP.md)). Expect a few rough edges.
+> **Status: early.** The Windows apps (WinForms and Avalonia) have captured real remotes on real hardware, including
+> one that needed Pronto. Linux and macOS have not had hands-on testing yet. See [ROADMAP.md](ROADMAP.md).
+
+## Download
+
+Get a build from the [Releases page](../../releases). Each one is self-contained, so you do not need to install .NET:
+a Windows desktop app, a Linux desktop app (x64 and Arm64) and a command-line tool for Windows and Linux. On macOS,
+run it from source. The [quickstart](quickstart.md#4-get-ircapture) says which file to pick.
+
+`ircapture --version` prints the version you have, and the desktop apps show it in the window title. Builds you make
+yourself say `0.0.0-dev`.
 
 ## How it works
 
@@ -33,8 +43,15 @@ src/IrCapture.WinForms      Windows desktop front end (IrCaptureWin)
 src/IrCapture.ViewModels    what the graphical front ends share: table rows, dialogs' rules, commands (no UI toolkit)
 src/IrCapture.AvaloniaUI    Avalonia desktop front end for Linux, Windows and macOS (IrCaptureUI)
 samples/replay.txt          sample log lines, to try the front ends without hardware
-tests/IrCapture.Core.Tests  xUnit tests; they need no hardware
+samples/pronto-replay.txt   the same for a remote captured as Pronto
+tests/IrCapture.Core.Tests        xUnit tests of the core; they need no hardware
+tests/IrCapture.ViewModels.Tests  xUnit tests of the view models
 firmware/capture.yaml       minimal ESPHome config for the capture board
+docs/                       wiring diagrams and the script that draws them
+tools/                      maintenance scripts (package version pinning)
+.github/workflows/          CI and release builds
+quickstart.md               from wiring to your first captured remote
+THIRD-PARTY-NOTICES.txt     licenses of the components in the released programs
 ```
 
 Front ends (console, WinForms, Avalonia) only call `CaptureSession` commands and listen to its events. The Avalonia
@@ -46,15 +63,17 @@ Requires the .NET SDK (the target framework is set once in `Directory.Build.prop
 change it there if you have a different SDK).
 
 ```
+dotnet build IrCapture.slnx                        # everything; needs Windows because of the WinForms app
 dotnet test tests/IrCapture.Core.Tests
+dotnet test tests/IrCapture.ViewModels.Tests
 ```
 
-To add a solution file:
+On Linux or macOS, build the project you want instead of the whole solution (`dotnet run --project ...`, below).
 
-```
-dotnet new sln -n IrCapture
-dotnet sln add src/IrCapture.Core/IrCapture.Core.csproj tests/IrCapture.Core.Tests/IrCapture.Core.Tests.csproj
-```
+NuGet package versions are exact. To move to newer releases, set a version back to a floating one (such as `12.*`),
+run `python tools/pin-package-versions.py`, and review the diff. CI fails if any version is left floating. The
+Avalonia packages, including the DataGrid, must stay on the same major.minor line, and `System.IO.Ports` stays on
+10.x while the project targets .NET 10.
 
 ## Run the console app
 
@@ -76,7 +95,6 @@ or replace its code.
 ## Run the WinForms app (Windows only)
 
 ```
-dotnet sln add src/IrCapture.WinForms/IrCapture.WinForms.csproj
 dotnet run --project src/IrCapture.WinForms
 ```
 
@@ -98,9 +116,6 @@ and **Delete** and **Ctrl+C / Ctrl+V** work on the table the same way as in WinF
 
 On Linux your user needs permission to read the serial port. On most distributions that means being in the
 `dialout` group (`sudo usermod -aG dialout $USER`, then log out and in), or `uucp` on Arch.
-
-The Avalonia packages use floating versions (`12.*`) so the first restore picks the current release; pin them once it
-builds. The DataGrid package must match Avalonia's major.minor version.
 
 ## Remotes ESPHome cannot decode (Pronto)
 
@@ -128,11 +143,11 @@ The code is stored and exported as `remote_transmitter.transmit_pronto` with the
 dotnet run --project src/IrCapture.Console -- --replay samples/replay.txt --protocol NEC
 ```
 
-In the WinForms app, switch to Capture mode, set the protocol to NEC, then click **Replay file…**.
+In either desktop app, switch to Capture mode, set the protocol to NEC, then click **Replay file…**.
 
 ## Device ID (optional)
 
-Set a **Device ID** (WinForms box, or `--device-id onkyo` in the console) and every exported button gets a
+Set a **Device ID** (the box in the desktop apps, or `--device-id onkyo` in the console) and every exported button gets a
 `device_id:` line, so ESPHome and Home Assistant group that remote's buttons under their own sub-device. The id is
 stored in the project JSON (one per remote) and cleaned to letters, digits and underscores. Declare the same id in
 your device config:
@@ -147,7 +162,7 @@ esphome:
 
 ## Editing buttons
 
-The button table in the WinForms window is editable:
+The button table in both desktop apps is editable:
 
 - **Name** is the text printed on the remote ("Vol +", "Mute"). Home Assistant uses it as the entity name, so settle names
   before flashing; renaming an ESPHome entity later creates a new entity.
@@ -198,3 +213,5 @@ Wi-Fi credentials.
 ## License
 
 This project is licensed under the [GNU General Public License v3.0](LICENSE).
+The released programs include third-party components under their own licenses; see
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

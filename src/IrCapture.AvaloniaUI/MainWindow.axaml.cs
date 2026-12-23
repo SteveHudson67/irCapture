@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using IrCapture.Core;
 using IrCapture.ViewModels;
 
 namespace IrCapture.AvaloniaUI;
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = AppInfo.Title;
 
         _vm = new MainViewModel(new AvaloniaUserInterface(this), new SerialSourceFactory());
         DataContext = _vm;

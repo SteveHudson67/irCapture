@@ -1,3 +1,4 @@
+using IrCapture.Core;
 using IrCapture.Core.Capture;
 using IrCapture.Core.Export;
 using IrCapture.Core.Input;
@@ -120,7 +121,7 @@ internal sealed class MainForm : Form
 
     private void BuildUi()
     {
-        Text = "IrCapture";
+        Text = AppInfo.Title;
         ClientSize = new Size(1040, 860);
         MinimumSize = new Size(780, 620);
         StartPosition = FormStartPosition.CenterScreen;

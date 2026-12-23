@@ -13,12 +13,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Floating versions so the first restore picks current releases; pin them once everything builds.
+    <!-- Exact versions, pinned with tools/pin-package-versions.py.
          The DataGrid package must be the same major.minor line as Avalonia itself. -->
-    <PackageReference Include="Avalonia" Version="12.*" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.*" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.*" />
-    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.*" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
   </ItemGroup>
 
   <ItemGroup>

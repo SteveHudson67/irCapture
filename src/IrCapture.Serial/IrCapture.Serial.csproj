@@ -4,8 +4,9 @@
     <AssemblyName>IrCapture.Serial</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Floating version so the first restore picks the current release; pin it once everything builds. -->
-    <PackageReference Include="System.IO.Ports" Version="10.*" />
+    <!-- Exact versions, pinned with tools/pin-package-versions.py. Stay on 10.x while targeting .NET 10:
+         System.IO.Ports 11.x is built for .NET 11 and fails at run time. -->
+    <PackageReference Include="System.IO.Ports" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\IrCapture.Core\IrCapture.Core.csproj" />

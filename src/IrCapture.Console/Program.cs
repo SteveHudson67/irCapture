@@ -1,3 +1,4 @@
+using IrCapture.Core;
 using IrCapture.Core.Capture;
 using IrCapture.Core.Input;
 using IrCapture.Core.Model;
@@ -20,8 +21,16 @@ internal static class Program
             return 2;
         }
 
+        if (options.ShowVersion)
+        {
+            Console.WriteLine($"ircapture {AppInfo.VersionWithRevision}");
+            return 0;
+        }
+
         if (options.Help)
         {
+            Console.WriteLine($"IrCapture {AppInfo.Version}");
+            Console.WriteLine();
             Console.WriteLine(CommandLineOptions.Usage);
             return 0;
         }

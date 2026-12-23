@@ -88,6 +88,7 @@ If you see lines like `Received Pronto:` but no `Received NEC:` (or other protoc
 ### Command line version
 
 ```
+ircapture --version
 ircapture --list-ports
 ircapture --port COM5 --project onkyo.json --name "Onkyo" --device-id onkyo
 ```
