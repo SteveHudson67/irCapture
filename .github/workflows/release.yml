@@ -141,11 +141,12 @@ jobs:
           - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: win-x64,      os: windows-latest, pack: zip }
           - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: linux-x64,    os: ubuntu-latest,  pack: tar.gz }
           - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: linux-arm64,  os: ubuntu-latest,  pack: tar.gz }
-          # macOS, built on a Mac so the programs get the ad-hoc signature Apple silicon requires.
-          - { asset: IrCaptureUI,       project: src/IrCapture.AvaloniaUI,  exe: IrCaptureUI,  rid: osx-arm64,    os: macos-latest,   pack: tar.gz }
-          - { asset: IrCaptureUI,       project: src/IrCapture.AvaloniaUI,  exe: IrCaptureUI,  rid: osx-x64,      os: macos-latest,   pack: tar.gz }
-          - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: osx-arm64,    os: macos-latest,   pack: tar.gz }
-          - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: osx-x64,      os: macos-latest,   pack: tar.gz }
+          # macOS, built on Ubuntu because hosted Mac runners are often unavailable. The .NET SDK adds the
+          # ad-hoc signature that Apple silicon requires, and a step below checks that it is there.
+          - { asset: IrCaptureUI,       project: src/IrCapture.AvaloniaUI,  exe: IrCaptureUI,  rid: osx-arm64,    os: ubuntu-latest,  pack: tar.gz }
+          - { asset: IrCaptureUI,       project: src/IrCapture.AvaloniaUI,  exe: IrCaptureUI,  rid: osx-x64,      os: ubuntu-latest,  pack: tar.gz }
+          - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: osx-arm64,    os: ubuntu-latest,  pack: tar.gz }
+          - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: osx-x64,      os: ubuntu-latest,  pack: tar.gz }
           # To also ship the Avalonia app for Windows, add:
           # - { asset: IrCaptureUI, project: src/IrCapture.AvaloniaUI, exe: IrCaptureUI, rid: win-x64, os: windows-latest, pack: zip }
     env:
@@ -182,6 +183,25 @@ jobs:
           -p:DebugSymbols=false
           -p:Version="$VERSION"
           -o "publish/$FILE"
+
+      # Only shows that a signature is present; validating it needs a Mac.
+      - name: Check that the macOS program is signed
+        if: startsWith(matrix.rid, 'osx-')
+        run: |
+          python3 - "publish/$FILE/${{ matrix.exe }}" <<'PY'
+          import struct, sys
+          data = open(sys.argv[1], "rb").read()
+          if data[:4] != bytes.fromhex("cffaedfe"):
+              sys.exit("::error::Not a 64-bit Mach-O program")
+          offset = 32
+          for _ in range(struct.unpack_from("<I", data, 16)[0]):
+              command, size = struct.unpack_from("<II", data, offset)
+              if command == 0x1D:  # LC_CODE_SIGNATURE
+                  print("Code signature found")
+                  sys.exit(0)
+              offset += size
+          sys.exit("::error::The program has no code signature")
+          PY
 
       - name: Add the license and third-party notices
         run: cp LICENSE THIRD-PARTY-NOTICES.txt "publish/$FILE/"
