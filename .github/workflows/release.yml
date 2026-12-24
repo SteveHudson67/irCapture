@@ -6,7 +6,8 @@
 # Programs built (all self-contained single files, so nothing needs to be installed to run them):
 #   IrCaptureWin  Windows desktop app (WinForms)     win-x64
 #   IrCaptureUI   Linux desktop app (Avalonia)       linux-x64, linux-arm64
-#   ircapture     command-line tool                  win-x64, linux-x64, linux-arm64
+#                 macOS desktop app (Avalonia)       osx-arm64, osx-x64
+#   ircapture     command-line tool                  win-x64, linux-x64, linux-arm64, osx-arm64, osx-x64
 #
 # First time? Tick "Dry run": it tests and builds everything but publishes nothing; the files
 # are kept for a week as workflow artifacts so you can download and try them.
@@ -140,6 +141,11 @@ jobs:
           - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: win-x64,      os: windows-latest, pack: zip }
           - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: linux-x64,    os: ubuntu-latest,  pack: tar.gz }
           - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: linux-arm64,  os: ubuntu-latest,  pack: tar.gz }
+          # macOS, built on a Mac so the programs get the ad-hoc signature Apple silicon requires.
+          - { asset: IrCaptureUI,       project: src/IrCapture.AvaloniaUI,  exe: IrCaptureUI,  rid: osx-arm64,    os: macos-latest,   pack: tar.gz }
+          - { asset: IrCaptureUI,       project: src/IrCapture.AvaloniaUI,  exe: IrCaptureUI,  rid: osx-x64,      os: macos-latest,   pack: tar.gz }
+          - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: osx-arm64,    os: macos-latest,   pack: tar.gz }
+          - { asset: IrCapture-Console, project: src/IrCapture.Console,     exe: ircapture,    rid: osx-x64,      os: macos-latest,   pack: tar.gz }
           # To also ship the Avalonia app for Windows, add:
           # - { asset: IrCaptureUI, project: src/IrCapture.AvaloniaUI, exe: IrCaptureUI, rid: win-x64, os: windows-latest, pack: zip }
     env:
@@ -180,7 +186,7 @@ jobs:
       - name: Add the license and third-party notices
         run: cp LICENSE THIRD-PARTY-NOTICES.txt "publish/$FILE/"
 
-      - name: Pack (tar.gz on Linux so the executable bit survives)
+      - name: Pack (tar.gz on Linux and macOS so the executable bit survives)
         if: matrix.pack == 'tar.gz'
         run: |
           chmod +x "publish/$FILE/${{ matrix.exe }}"
@@ -250,11 +256,15 @@ jobs:
           |---|---|
           | `IrCaptureWin-<version>-win-x64.zip` | Windows desktop app |
           | `IrCaptureUI-<version>-linux-x64.tar.gz` / `-linux-arm64.tar.gz` | Linux desktop app (Avalonia), for PCs and for Arm boards such as a Raspberry Pi |
-          | `IrCapture-Console-<version>-<platform>` | Command-line tool for Windows (x64) and Linux (x64, Arm64) |
+          | `IrCaptureUI-<version>-osx-arm64.tar.gz` / `-osx-x64.tar.gz` | macOS desktop app, for Apple silicon / Intel Macs |
+          | `IrCapture-Console-<version>-<platform>` | Command-line tool for Windows (x64), Linux (x64, Arm64) and macOS (Apple silicon, Intel) |
           | `SHA256SUMS.txt` | Checksums for checking a download |
 
           Linux: unpack with `tar -xzf <file>`, then run the program. Reading a serial port needs permission,
           usually membership of the `dialout` group.
+
+          macOS: these builds are untested and not notarized. Unpack with `tar -xzf <file>`, then run
+          `xattr -d com.apple.quarantine <program>` if macOS refuses to open it.
           EOF
           } > notes.md
 

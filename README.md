@@ -12,13 +12,14 @@ name it ("Volume Up"), and IrCapture adds it to a sorted YAML file ready to past
 **New here? Start with the [quickstart](quickstart.md)**: wiring diagram, flashing the board, and capturing your first remote.
 
 > **Status: early.** The Windows apps (WinForms and Avalonia) have captured real remotes on real hardware, including
-> one that needed Pronto. Linux and macOS have not had hands-on testing yet. See [ROADMAP.md](ROADMAP.md).
+> one that needed Pronto. The Linux x64 desktop app has been tested on
+> Ubuntu 22.04. The Arm64 and macOS builds and the command-line tool are untested. See [ROADMAP.md](ROADMAP.md).
 
 ## Download
 
 Get a build from the [Releases page](../../releases). Each one is self-contained, so you do not need to install .NET:
-a Windows desktop app, a Linux desktop app (x64 and Arm64) and a command-line tool for Windows and Linux. On macOS,
-run it from source. The [quickstart](quickstart.md#4-get-ircapture) says which file to pick.
+a Windows desktop app, a desktop app for Linux (x64, Arm64) and macOS (Apple silicon, Intel), and a command-line
+tool for Windows, Linux and macOS. The [quickstart](quickstart.md#4-get-ircapture) says which file to pick.
 
 `ircapture --version` prints the version you have, and the desktop apps show it in the window title. Builds you make
 yourself say `0.0.0-dev`.

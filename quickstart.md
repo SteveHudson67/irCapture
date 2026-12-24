@@ -51,15 +51,17 @@ Download a release from the [Releases page](../../releases). Every file is self-
 |---|---|
 | `IrCaptureWin-<version>-win-x64.zip` | Windows desktop app |
 | `IrCaptureUI-<version>-linux-x64.tar.gz` / `-linux-arm64.tar.gz` | Linux desktop app (PC, or Arm boards such as a Raspberry Pi) |
-| `IrCapture-Console-<version>-<platform>` | command-line version for Windows (x64) and Linux (x64, Arm64) |
+| `IrCaptureUI-<version>-osx-arm64.tar.gz` / `-osx-x64.tar.gz` | macOS desktop app (Apple silicon / Intel); untested |
+| `IrCapture-Console-<version>-<platform>` | command-line version for Windows (x64), Linux (x64, Arm64) and macOS (Apple silicon, Intel) |
 
 - **Windows:** unzip and run `IrCaptureWin.exe`.
 - **Linux:** `tar -xzf IrCaptureUI-*.tar.gz`, then `./IrCaptureUI`. Reading a serial port needs permission, usually the `dialout` group: `sudo usermod -aG dialout $USER`, then log out and in (`uucp` on Arch).
-- **From source (any system, including macOS):** install the .NET SDK, then `dotnet run --project src/IrCapture.AvaloniaUI` (or `src/IrCapture.WinForms` on Windows, `src/IrCapture.Console` for the command line).
+- **macOS:** unpack with `tar -xzf`, then `./IrCaptureUI`. The builds are not notarized, so if macOS refuses to open it, run `xattr -d com.apple.quarantine IrCaptureUI`. The serial port is usually `/dev/cu.usbmodem…`.
+- **From source (any system):** install the .NET SDK, then `dotnet run --project src/IrCapture.AvaloniaUI` (or `src/IrCapture.WinForms` on Windows, `src/IrCapture.Console` for the command line).
 
 ## 5. Capture a remote
 
-The steps are the same in the Windows and Linux apps. Wherever the apps differ, both are shown.
+The steps are the same in the Windows, Linux and macOS apps (the macOS app is the Linux one built for Mac). Wherever the apps differ, both are shown.
 
 1. **Connect.** Choose the board's serial port (a `COM` port on Windows, usually `/dev/ttyACM0` on Linux) and click **Connect**. The log should start to show lines when you point a remote at the receiver and press a button. If **Show raw input lines** is ticked you will see everything the board sends.
 2. **Start a project, one per remote.**

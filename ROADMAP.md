@@ -24,7 +24,7 @@ Status key: **done** = written and working, **next** = the agreed next step, **l
 | Console batch edits: `--repeat`, `--disable`, `--enable`, `--category`, `--rename`, `--delete`, `--add-sony`, `--list`, `--export` | done (not yet tried by hand) |
 | Project files move to version 2 (version 1 files still load) | done |
 | Shared view-model layer (`IrCapture.ViewModels`): table rows, dialogs, commands; unit tested without any UI toolkit | done (builds; tests pass) |
-| Avalonia front end (`IrCapture.AvaloniaUI`) for Linux, Windows and macOS | done (used on Windows; Linux and macOS not yet tried) |
+| Avalonia front end (`IrCapture.AvaloniaUI`) for Linux, Windows and macOS | done (used on Windows and Ubuntu 22.04 x64; Arm64 and macOS not tried) |
 | Pronto capture for remotes ESPHome cannot decode: multi-line dumps are assembled, timings snapped to clean values, and the code is exported as `transmit_pronto` | done (verified on a real Symphonic WV806 DVD/VCR remote) |
 | Release workflow: tests, self-contained builds and checksums | done |
 | [Quickstart](quickstart.md) with wiring diagrams | done |
@@ -35,7 +35,7 @@ Status key: **done** = written and working, **next** = the agreed next step, **l
 1. **Raw microsecond capture.** ESPHome's `raw` dump (times in microseconds) is still ignored. Remotes ESPHome cannot
    decode are now handled through the `pronto` dump instead (see the table above), so this is only needed if a
    remote needs exact timings or a carrier other than the one the Pronto code states.
-2. **Linux and macOS hands-on testing.** Run the Avalonia app and the console tool with real hardware, then fix
+2. **Hands-on testing of the rest.** Arm64 and macOS builds, and the console tool on any system; fix
    whatever shows up. The DataGrid package is marked deprecated in Avalonia's docs (still released); revisit if it is
    removed.
 3. **Home Assistant input source.** Receive presses as Home Assistant events over its WebSocket API
@@ -45,7 +45,7 @@ Status key: **done** = written and working, **next** = the agreed next step, **l
    `transmit_<protocol>` with the same parameter names as the log; Pioneer's `rc_code_X` mapping is a guess.
 5. **Test send.** A button that transmits the selected code through a transmitter board, to confirm it works before
    you paste it.
-6. **Release extras.** Windows code signing (to quiet SmartScreen) and macOS builds in releases.
+6. **Release extras.** Windows code signing (to quiet SmartScreen).
 
 ## Ideas
 
